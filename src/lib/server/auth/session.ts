@@ -1,5 +1,5 @@
 import { dev } from '$app/environment';
-import { env } from '$env/dynamic/private';
+import { runtimeConfig } from '$lib/server/config';
 import type { Cookies } from '@sveltejs/kit';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 
@@ -9,10 +9,10 @@ const THIRTY_DAYS_IN_SECONDS = 60 * 60 * 24 * 30;
 export type AuthUserSession = App.OsuAuthUser;
 
 function getSessionSecret() {
-	const secret = env.OSU_SESSION_SECRET;
+	const secret = runtimeConfig.sessionSecret;
 
 	if (!secret) {
-		throw new Error('OSU_SESSION_SECRET is not set');
+		throw new Error('SESSION_SECRET is not set');
 	}
 
 	return secret;
