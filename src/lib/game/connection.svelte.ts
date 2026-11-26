@@ -38,6 +38,8 @@ export class GameConnection {
 	loadingMore = $state(false);
 	/** On this browser's clock. */
 	roundStartedAt = $state(0);
+	/** When the countdown ends, on this browser's clock. */
+	roundEndsAt = $state<number | null>(null);
 	path = $state<PageKey[]>([]);
 	error = $state<GameError | null>(null);
 	fatal = $state<GameError | null>(null);
@@ -71,6 +73,8 @@ export class GameConnection {
 
 		if (message.t === 'state') {
 			this.room = message.room;
+			const { endsInMs } = message.room;
+			this.roundEndsAt = endsInMs === null ? null : Date.now() + endsInMs;
 			if (message.room.phase === 'lobby') {
 				this.view = null;
 				this.#history = [];

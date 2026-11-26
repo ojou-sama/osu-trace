@@ -34,6 +34,9 @@ export class Room {
 	end: BeatmapsetCard | null = null;
 	endId: number | null = null;
 	startedAt = 0;
+	/** Set once someone has finished: when the round is cut off. */
+	endsAt: number | null = null;
+	endTimer: ReturnType<typeof setTimeout> | null = null;
 	dailyPuzzleId: number | null = null;
 	/** True while a round is being set up. */
 	starting = false;
@@ -51,6 +54,12 @@ export class Room {
 	requireHost(player: Player) {
 		if (this.hostId !== player.id)
 			throw new UserFacingError('not_host', 'Only the host can do that');
+	}
+
+	stopCountdown() {
+		if (this.endTimer) clearTimeout(this.endTimer);
+		this.endTimer = null;
+		this.endsAt = null;
 	}
 
 	/** Loads a page once per round and shares it between players. */
@@ -81,7 +90,8 @@ export class Room {
 					end: this.end,
 					startName: chosenName(this.settings.startId),
 					endName: chosenName(this.settings.endId),
-					chat: this.chat
+					chat: this.chat,
+					endsInMs: this.endsAt === null ? null : Math.max(0, this.endsAt - Date.now())
 				},
 				(key) => ({ label: nameOf(key), mapper: mapperOf(this.views.get(key)) })
 			)

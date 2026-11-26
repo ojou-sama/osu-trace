@@ -11,8 +11,14 @@
 	}: { conn: GameConnection; room: RoomState; me: PlayerState | null; done: boolean } = $props();
 
 	let now = $state(Date.now());
+	const secondsLeft = $derived(
+		conn.roundEndsAt === null ? null : Math.max(0, Math.ceil((conn.roundEndsAt - now) / 1000))
+	);
+
 	$effect(() => {
-		if (done) return;
+		// A finished player still watches the countdown.
+		if (done && conn.roundEndsAt === null) return;
+		now = Date.now();
 		const timer = setInterval(() => (now = Date.now()), 250);
 		return () => clearInterval(timer);
 	});
@@ -31,6 +37,9 @@
 			Moves: <strong>{conn.moves}</strong> &middot; Time:
 			<strong>{formatTime(me?.timeMs ?? now - conn.roundStartedAt)}</strong>
 		</div>
+		{#if secondsLeft !== null}
+			<div role="status">Round ends in <strong>{secondsLeft}s</strong></div>
+		{/if}
 		<div>Ranked by {room.settings.scoring === 'time' ? 'fastest time' : 'fewest clicks'}</div>
 	</div>
 </header>

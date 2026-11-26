@@ -12,6 +12,7 @@ import {
 	swapPage
 } from '#lib/shared/engine.ts';
 import { beatmapsetKey, cardOf, parseKey, searchKey, type PageKey } from '#lib/shared/pages.ts';
+import { FINISH_COUNTDOWN_MS } from '#lib/shared/protocol.ts';
 import { app } from '../app-client.ts';
 import type { Room } from '../room.ts';
 import { releaseUser } from '../rooms.ts';
@@ -122,9 +123,19 @@ export async function move(room: Room, player: Player, how: 'move' | 'back', key
 		player.busy = false;
 	}
 
+	if (room.kind === 'lobby' && progress.finishedAt !== null) startCountdown(room);
+
 	room.sendPage(player);
 	room.broadcastState();
 	await endIfAllDone(room);
+}
+
+function startCountdown(room: Room) {
+	if (room.endTimer) return;
+	room.endsAt = Date.now() + FINISH_COUNTDOWN_MS;
+	room.endTimer = setTimeout(() => {
+		endRound(room).catch((error) => console.error(error));
+	}, FINISH_COUNTDOWN_MS);
 }
 
 /** "Load more" on a search page. */
@@ -197,6 +208,7 @@ async function endRound(room: Room) {
 		if (player.progress && !isDone(player.progress)) player.progress.gaveUp = true;
 	}
 	room.phase = 'ended';
+	room.stopCountdown();
 	room.broadcastState();
 
 	const players = [...room.players.values()].flatMap(({ id, username, avatarUrl, progress }) =>

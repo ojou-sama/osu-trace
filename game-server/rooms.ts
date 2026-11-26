@@ -15,6 +15,7 @@ export const openRoom = (id: string) => rooms.get(id) ?? new Room(id, kindOf(id)
 export const keepRoom = (room: Room) => rooms.set(room.id, room);
 
 export function closeRoom(room: Room) {
+	room.stopCountdown();
 	if (rooms.get(room.id) === room) rooms.delete(room.id);
 }
 

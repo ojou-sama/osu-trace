@@ -65,6 +65,8 @@ export type RoomState = {
 	startName: string | null;
 	endName: string | null;
 	chat: ChatMessage[];
+	/** Time left once someone has finished. Null until then. */
+	endsInMs: number | null;
 };
 
 export type LobbyInfo = {
@@ -123,6 +125,8 @@ export type ServerMessage =
 	| { t: 'chat'; message: ChatMessage }
 	| { t: 'error'; code: string; message: string };
 
+/** How long the others have after the first player finishes. */
+export const FINISH_COUNTDOWN_MS = 60_000;
 export const MAX_CHAT_LENGTH = 200;
 export const CHAT_HISTORY = 100;
 export const DEFAULT_SETTINGS: LobbySettings = {
