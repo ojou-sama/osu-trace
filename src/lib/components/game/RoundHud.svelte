@@ -26,6 +26,9 @@
 
 <header class="hud">
 	<div>
+		{#if room.roundCount > 1}
+			<div>Round {room.round} of {room.roundCount}</div>
+		{/if}
 		<div>Start: {room.start?.artist} - {room.start?.title} ({room.start?.mapper})</div>
 		<div>Goal: <strong>{room.end?.artist} - {room.end?.title}</strong> ({room.end?.mapper})</div>
 		{#if room.end}

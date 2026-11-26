@@ -1,13 +1,16 @@
 <script lang="ts">
 	import type { GameConnection } from '#lib/game/connection.svelte.ts';
 	import {
+		MAX_ROUNDS,
 		RULESETS,
 		type LobbySettings,
 		type PlayerState,
 		type RoomKind,
 		type RoomState,
+		type RoundPick,
 		type Ruleset
 	} from '#lib/shared/protocol.ts';
+	import MapSlot from './MapSlot.svelte';
 
 	let {
 		conn,
@@ -37,6 +40,24 @@
 		conn.send({ t: 'start' });
 	}
 
+	const setRounds = (rounds: RoundPick[]) => conn.send({ t: 'configure', settings: { rounds } });
+
+	function setRoundCount(box: HTMLInputElement) {
+		const count = Math.min(MAX_ROUNDS, Math.max(1, Math.trunc(Number(box.value)) || 1));
+		box.value = String(count);
+		setRounds(
+			Array.from(
+				{ length: count },
+				(_, i) => room.settings.rounds[i] ?? { startId: null, endId: null }
+			)
+		);
+	}
+
+	const setPick = (index: number, pick: Partial<RoundPick>) =>
+		setRounds(
+			room.settings.rounds.map((round, i) => (i === index ? { ...round, ...pick } : round))
+		);
+
 	/** At least one mode must stay selected. */
 	function toggleRuleset(id: Ruleset, box: HTMLInputElement) {
 		const current = room.settings.rulesets;
@@ -56,64 +77,47 @@
 		<legend>Settings</legend>
 
 		<label>
-			Start / end maps
-			<select
-				value={room.settings.mode}
-				onchange={(e) =>
-					conn.send({
-						t: 'configure',
-						settings: { mode: e.currentTarget.value as LobbySettings['mode'] }
-					})}
-			>
-				<option value="random">Random</option>
-				<option value="fixed">Choose</option>
-			</select>
+			Rounds (up to {MAX_ROUNDS})
+			<input
+				type="number"
+				min="1"
+				max={MAX_ROUNDS}
+				value={room.settings.rounds.length}
+				onchange={(e) => setRoundCount(e.currentTarget)}
+			/>
 		</label>
 
-		{#if room.settings.mode === 'fixed'}
-			<label>
-				Start beatmapset ID
-				<input
-					type="number"
-					min="1"
-					value={room.settings.startId ?? ''}
-					onchange={(e) =>
-						conn.send({
-							t: 'configure',
-							settings: { startId: Number(e.currentTarget.value) || null }
-						})}
+		{#each room.settings.rounds as round, i (i)}
+			<div class="round">
+				<strong>Round {i + 1}</strong>
+				<MapSlot
+					label="Start"
+					id={round.startId}
+					name={round.startId === null ? undefined : room.mapNames[round.startId]}
+					onpick={(startId) => setPick(i, { startId })}
 				/>
-				{#if room.startName}<span>{room.startName}</span>{/if}
-			</label>
-			<label>
-				End beatmapset ID
-				<input
-					type="number"
-					min="1"
-					value={room.settings.endId ?? ''}
-					onchange={(e) =>
-						conn.send({
-							t: 'configure',
-							settings: { endId: Number(e.currentTarget.value) || null }
-						})}
+				<MapSlot
+					label="End"
+					id={round.endId}
+					name={round.endId === null ? undefined : room.mapNames[round.endId]}
+					onpick={(endId) => setPick(i, { endId })}
 				/>
-				{#if room.endName}<span>{room.endName}</span>{/if}
-			</label>
-		{:else}
-			<div>
-				Random maps from
-				{#each RULESETS as ruleset (ruleset.id)}
-					<label class="check">
-						<input
-							type="checkbox"
-							checked={room.settings.rulesets.includes(ruleset.id)}
-							onchange={(e) => toggleRuleset(ruleset.id, e.currentTarget)}
-						/>
-						{ruleset.label}
-					</label>
-				{/each}
 			</div>
-		{/if}
+		{/each}
+
+		<div>
+			Random maps from
+			{#each RULESETS as ruleset (ruleset.id)}
+				<label class="check">
+					<input
+						type="checkbox"
+						checked={room.settings.rulesets.includes(ruleset.id)}
+						onchange={(e) => toggleRuleset(ruleset.id, e.currentTarget)}
+					/>
+					{ruleset.label}
+				</label>
+			{/each}
+		</div>
 
 		<label>
 			Ranking
@@ -169,6 +173,11 @@
 	label {
 		display: grid;
 		gap: 0.25rem;
+	}
+	.round {
+		display: grid;
+		grid-template-columns: 5rem 1fr 1fr;
+		gap: 0.75rem;
 	}
 	.check {
 		display: inline-flex;

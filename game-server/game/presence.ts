@@ -101,7 +101,9 @@ async function drop(room: Room, player: Player) {
 	if (keepInStandings) await round.endIfAllDone(room);
 
 	const abandoned = [...room.players.values()].every((p) => !p.connections.size && !p.leaveTimer);
-	if (abandoned) closeRoom(room);
+	if (abandoned) return closeRoom(room);
+	// The one who left may have been the last one not ready.
+	await round.maybeNextRound(room);
 }
 
 /** The longest-standing connected player. */

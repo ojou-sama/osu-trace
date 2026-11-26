@@ -15,6 +15,7 @@ import { beatmapsetKey, cardOf, parseKey, searchKey, type PageKey } from '#lib/s
 import { FINISH_COUNTDOWN_MS } from '#lib/shared/protocol.ts';
 import { app } from '../app-client.ts';
 import type { Room } from '../room.ts';
+import { planRounds, type RoundMaps } from './plan.ts';
 import { releaseUser } from '../rooms.ts';
 import { UserFacingError, type Player } from '../types.ts';
 
@@ -27,24 +28,32 @@ export async function hostStart(room: Room, player: Player) {
 
 	room.starting = true;
 	try {
-		const { startId, endId } = await pickMaps(room);
-		await beginRound(room, startId, endId);
+		const { rounds, rulesets } = room.settings;
+		await beginRound(room, await planRounds(rounds, rulesets), 0);
 	} finally {
 		room.starting = false;
 	}
 }
 
-async function pickMaps(room: Room): Promise<{ startId: number; endId: number }> {
-	const { mode, startId, endId, rulesets } = room.settings;
-	if (mode === 'random') return app.pickRandom(rulesets);
+/** Starts the next round once everyone still here is ready. */
+export async function maybeNextRound(room: Room) {
+	if (room.kind !== 'lobby' || room.phase !== 'ended' || !room.hasNextRound || room.starting)
+		return;
+	// Includes players who may still come back, but not those who left.
+	const present = [...room.players.values()].filter((p) => p.connections.size || p.leaveTimer);
+	if (!present.some((p) => p.connections.size) || !present.every((p) => p.ready)) return;
 
-	if (!startId || !endId) {
-		throw new UserFacingError('bad_settings', 'Enter a start and an end beatmapset ID');
+	room.starting = true;
+	try {
+		await beginRound(room, room.plan, room.roundIndex + 1);
+	} catch (error) {
+		// Readying up again retries.
+		for (const player of present) player.ready = false;
+		room.broadcastState();
+		throw error;
+	} finally {
+		room.starting = false;
 	}
-	if (startId === endId) {
-		throw new UserFacingError('bad_settings', 'Start and end must be different');
-	}
-	return { startId, endId };
 }
 
 export async function startDaily(room: Room, player: Player, ws: WebSocket) {
@@ -71,25 +80,38 @@ async function setUpDaily(room: Room, player: Player, ws: WebSocket) {
 	}
 
 	room.dailyPuzzleId = puzzle.puzzleId;
-	await beginRound(room, puzzle.startId, puzzle.endId).catch((error) =>
+	await beginRound(room, [{ startId: puzzle.startId, endId: puzzle.endId }], 0).catch((error) =>
 		room.reportError(ws, error)
 	);
 }
 
-async function beginRound(room: Room, startId: number, endId: number) {
-	room.views.clear();
+async function beginRound(room: Room, plan: RoundMaps[], index: number) {
+	const { startId, endId } = plan[index];
 	const [startView, endView] = await Promise.all([
-		room.getView(beatmapsetKey(startId)),
-		room.getView(beatmapsetKey(endId))
+		app.page(beatmapsetKey(startId)),
+		app.page(beatmapsetKey(endId))
 	]);
 	if (startView.type !== 'beatmapset' || endView.type !== 'beatmapset') {
 		throw new UserFacingError('bad_settings', 'Start and end must be beatmapsets');
 	}
 
+	room.views = new Map([
+		[startView.key, startView],
+		[endView.key, endView]
+	]);
+	room.plan = plan;
+	room.roundIndex = index;
 	room.start = cardOf(startView);
 	room.end = cardOf(endView);
 	room.endId = endId;
 	room.startedAt = Date.now();
+
+	for (const player of room.players.values()) {
+		// Players who left during the last round are no longer in the room.
+		const left = !player.connections.size && !player.leaveTimer;
+		if (left && room.kind === 'lobby') room.players.delete(player.id);
+		player.progress = null;
+	}
 	room.phase = 'playing';
 
 	for (const player of room.players.values()) {
@@ -215,6 +237,9 @@ async function endRound(room: Room) {
 	const players = [...room.players.values()].flatMap(({ id, username, avatarUrl, progress }) =>
 		progress ? [{ id, username, avatarUrl, progress }] : []
 	);
+	// Taken before saving, so messages sent meanwhile go to the next round.
+	const chat = room.roundChat;
+	room.roundChat = [];
 	if (players.length > 0) {
 		await app.finishRound({
 			kind: room.kind,
@@ -223,10 +248,9 @@ async function endRound(room: Room) {
 			startedAt: room.startedAt,
 			dailyPuzzleId: room.dailyPuzzleId,
 			players,
-			chat: room.roundChat
+			chat
 		});
 	}
-	room.roundChat = [];
 
 	// A daily is over after one round.
 	if (room.kind !== 'lobby') {

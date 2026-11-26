@@ -21,11 +21,14 @@ export function parseRulesets(value: unknown): Ruleset[] | null {
 
 export type Scoring = 'clicks' | 'time';
 
+/** A round's maps. Null is picked at random when the game starts. */
+export type RoundPick = { startId: number | null; endId: number | null };
+
+export const MAX_ROUNDS = 16;
+
 export type LobbySettings = {
 	visibility: 'public' | 'private';
-	mode: 'random' | 'fixed';
-	startId: number | null;
-	endId: number | null;
+	rounds: RoundPick[];
 	scoring: Scoring;
 	/** Modes that random maps are picked from. */
 	rulesets: Ruleset[];
@@ -62,9 +65,11 @@ export type RoomState = {
 	players: PlayerState[];
 	start: BeatmapsetCard | null;
 	end: BeatmapsetCard | null;
-	/** Names of the maps chosen in the settings. */
-	startName: string | null;
-	endName: string | null;
+	/** Names of the maps chosen in the settings, by beatmapset ID. */
+	mapNames: Record<number, string>;
+	/** The current round, counting from 1, and how many the game has. 0 in the lobby. */
+	round: number;
+	roundCount: number;
 	chat: ChatMessage[];
 	/** Time left once someone has finished. Null until then. */
 	endsInMs: number | null;
@@ -76,7 +81,7 @@ export type LobbyInfo = {
 	players: number;
 	phase: Phase;
 	visibility: LobbySettings['visibility'];
-	mode: LobbySettings['mode'];
+	rounds: number;
 };
 
 export type ClientMessage =
@@ -133,9 +138,7 @@ export const MAX_CHAT_LENGTH = 200;
 export const CHAT_HISTORY = 100;
 export const DEFAULT_SETTINGS: LobbySettings = {
 	visibility: 'private',
-	mode: 'random',
-	startId: null,
-	endId: null,
+	rounds: [{ startId: null, endId: null }],
 	scoring: 'clicks',
 	rulesets: ['osu']
 };

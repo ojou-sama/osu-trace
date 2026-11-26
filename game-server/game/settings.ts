@@ -1,7 +1,20 @@
-import { parseRulesets, type LobbySettings } from '#lib/shared/protocol.ts';
+import {
+	MAX_ROUNDS,
+	parseRulesets,
+	type LobbySettings,
+	type RoundPick
+} from '#lib/shared/protocol.ts';
 
 function parseId(value: unknown): number | null {
 	return typeof value === 'number' && Number.isInteger(value) && value > 0 ? value : null;
+}
+
+function parseRounds(value: unknown): RoundPick[] | null {
+	if (!Array.isArray(value) || value.length < 1 || value.length > MAX_ROUNDS) return null;
+	return value.map((round: Partial<RoundPick> | null) => ({
+		startId: parseId(round?.startId),
+		endId: parseId(round?.endId)
+	}));
 }
 
 /** Applies the host's changes. Invalid values are ignored. */
@@ -12,9 +25,7 @@ export function mergeSettings(
 	const next = { ...current };
 	if (partial.visibility === 'public' || partial.visibility === 'private')
 		next.visibility = partial.visibility;
-	if (partial.mode === 'random' || partial.mode === 'fixed') next.mode = partial.mode;
-	if (partial.startId !== undefined) next.startId = parseId(partial.startId);
-	if (partial.endId !== undefined) next.endId = parseId(partial.endId);
+	next.rounds = parseRounds(partial.rounds) ?? next.rounds;
 	if (partial.scoring === 'clicks' || partial.scoring === 'time') next.scoring = partial.scoring;
 	next.rulesets = parseRulesets(partial.rulesets) ?? next.rulesets;
 	return next;

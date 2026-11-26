@@ -42,7 +42,8 @@
 		{#each data.lobbies as lobby (lobby.roomId)}
 			<li>
 				<a href={`/games/${lobby.roomId.replace('lobby-', '')}`}>{lobby.hostName}'s lobby</a>
-				- {lobby.players} players, {lobby.phase === 'lobby' ? 'waiting' : lobby.phase}, {lobby.mode} maps
+				- {lobby.players} players, {lobby.phase === 'lobby' ? 'waiting' : lobby.phase}, {lobby.rounds}
+				{lobby.rounds === 1 ? 'round' : 'rounds'}
 			</li>
 		{/each}
 	</ul>

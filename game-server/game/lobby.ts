@@ -1,9 +1,11 @@
 // Actions in the lobby and between rounds.
-import { beatmapsetKey } from '#lib/shared/pages.ts';
+import { beatmapsetKey, labelOf } from '#lib/shared/pages.ts';
 import { CHAT_HISTORY, type LobbySettings } from '#lib/shared/protocol.ts';
 import type { Room } from '../room.ts';
+import { app } from '../app-client.ts';
 import { UserFacingError, type Player } from '../types.ts';
 import { makeChatMessage } from './chat.ts';
+import * as round from './round.ts';
 import { mergeSettings } from './settings.ts';
 
 export async function configure(room: Room, player: Player, partial: Partial<LobbySettings>) {
@@ -13,19 +15,36 @@ export async function configure(room: Room, player: Player, partial: Partial<Lob
 	if (room.kind === 'daily') return;
 
 	room.settings = mergeSettings(room.settings, partial);
+	room.broadcastState();
+	await loadMapNames(room);
+}
 
-	// Load the chosen maps so their names can be shown. A map that fails to load shows as "?".
-	const chosen = [room.settings.startId, room.settings.endId].filter((id) => id !== null);
-	await Promise.allSettled(chosen.map((id) => room.getView(beatmapsetKey(id))));
+/** Names the chosen maps. A map that fails to load shows as "?". */
+async function loadMapNames(room: Room) {
+	const chosen = room.settings.rounds.flatMap(({ startId, endId }) => [startId, endId]);
+	const unnamed = [...new Set(chosen)].filter((id) => id !== null && !room.mapNames.has(id));
+	if (unnamed.length === 0) return;
 
+	await Promise.allSettled(
+		unnamed.map(async (id) => {
+			const view = await app.page(beatmapsetKey(id!));
+			if (view.type !== 'beatmapset') return;
+			room.mapNames.set(id!, `${labelOf(view)} (${view.mapper.name})`);
+		})
+	);
 	room.broadcastState();
 }
 
-/** Shows who is ready. The host can start without everyone. */
-export function setReady(room: Room, player: Player, ready: boolean) {
-	if (room.kind !== 'lobby' || room.phase !== 'lobby') return;
+/**
+ * In the lobby this only shows who is ready: the host can start without everyone.
+ * Between rounds, the next one starts once everyone is.
+ */
+export async function setReady(room: Room, player: Player, ready: boolean) {
+	if (room.kind !== 'lobby') return;
+	if (room.phase === 'playing' || (room.phase === 'ended' && !room.hasNextRound)) return;
 	player.ready = ready === true;
 	room.broadcastState();
+	await round.maybeNextRound(room);
 }
 
 export function transferHost(room: Room, player: Player, userId: number) {
@@ -47,14 +66,17 @@ export function chat(room: Room, player: Player, text: unknown) {
 
 export function returnToLobby(room: Room, player: Player) {
 	room.requireHost(player);
-	if (room.phase !== 'ended' || room.kind !== 'lobby') return;
+	if (room.phase !== 'ended' || room.kind !== 'lobby' || room.starting) return;
 
 	room.phase = 'lobby';
+	room.plan = [];
+	room.roundIndex = 0;
 	room.start = null;
 	room.end = null;
 	room.endId = null;
 	for (const p of room.players.values()) {
 		p.progress = null;
+		p.ready = false;
 		// Players who left during the round are no longer in the room.
 		if (!p.connections.size && !p.leaveTimer) room.players.delete(p.id);
 	}

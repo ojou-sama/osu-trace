@@ -31,6 +31,10 @@
 		`osu-trace daily ${puzzleDate}: ${me?.status === 'finished' ? `${me.moves} moves` : 'gave up'}`
 	);
 
+	const hasNextRound = $derived(room.round < room.roundCount);
+	const here = $derived(room.players.filter((player) => player.connected));
+	const readyCount = $derived(`${here.filter((player) => player.ready).length}/${here.length}`);
+
 	let copied = $state(false);
 	async function copyShare() {
 		try {
@@ -42,7 +46,10 @@
 	}
 </script>
 
-<h2>Results</h2>
+<h2>
+	Results
+	{#if room.roundCount > 1}(round {room.round} of {room.roundCount}){/if}
+</h2>
 <p>Ranked by {room.settings.scoring === 'time' ? 'fastest time' : 'fewest clicks'}</p>
 <p>
 	{room.start?.artist} - {room.start?.title} ({room.start?.mapper}) &rarr;
@@ -82,6 +89,16 @@
 	<p>
 		<code>{shareText}</code>
 		<button type="button" onclick={copyShare}>{copied ? 'Copied' : 'Copy'}</button>
+	</p>
+{:else if hasNextRound}
+	<p>The next round starts when everyone is ready.</p>
+	<p class="row">
+		<button type="button" onclick={() => conn.send({ t: 'ready', ready: !me?.ready })}>
+			{me?.ready ? 'Unready' : 'Ready'} ({readyCount})
+		</button>
+		{#if isHost}
+			<button type="button" onclick={() => conn.send({ t: 'lobby' })}>End game</button>
+		{/if}
 	</p>
 {:else if isHost}
 	<button type="button" onclick={() => conn.send({ t: 'lobby' })}>Back to lobby</button>

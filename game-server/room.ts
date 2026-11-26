@@ -2,7 +2,6 @@
 import type { WebSocket } from 'ws';
 import { currentPage } from '#lib/shared/engine.ts';
 import {
-	beatmapsetKey,
 	labelOf,
 	mapperOf,
 	type BeatmapsetCard,
@@ -18,6 +17,7 @@ import {
 	type ServerMessage
 } from '#lib/shared/protocol.ts';
 import { app } from './app-client.ts';
+import type { RoundMaps } from './game/plan.ts';
 import { buildPageMessage, buildRoomState } from './game/view.ts';
 import { UserFacingError, type Player } from './types.ts';
 
@@ -30,6 +30,11 @@ export class Room {
 	settings: LobbySettings = { ...DEFAULT_SETTINGS };
 	/** In join order. */
 	players = new Map<number, Player>();
+	/** Every round of the running game. */
+	plan: RoundMaps[] = [];
+	roundIndex = 0;
+	/** Names of maps chosen in the settings. */
+	mapNames = new Map<number, string>();
 	start: BeatmapsetCard | null = null;
 	end: BeatmapsetCard | null = null;
 	endId: number | null = null;
@@ -56,6 +61,10 @@ export class Room {
 			throw new UserFacingError('not_host', 'Only the host can do that');
 	}
 
+	get hasNextRound() {
+		return this.roundIndex + 1 < this.plan.length;
+	}
+
 	stopCountdown() {
 		if (this.endTimer) clearTimeout(this.endTimer);
 		this.endTimer = null;
@@ -74,8 +83,6 @@ export class Room {
 
 	broadcastState() {
 		const nameOf = (key: PageKey) => labelOf(this.views.get(key));
-		const chosenName = (id: number | null) => (id === null ? null : nameOf(beatmapsetKey(id)));
-
 		this.broadcast({
 			t: 'state',
 			room: buildRoomState(
@@ -88,8 +95,9 @@ export class Room {
 					players: [...this.players.values()],
 					start: this.start,
 					end: this.end,
-					startName: chosenName(this.settings.startId),
-					endName: chosenName(this.settings.endId),
+					mapNames: Object.fromEntries(this.mapNames),
+					round: this.phase === 'lobby' ? 0 : this.roundIndex + 1,
+					roundCount: this.plan.length,
 					chat: this.chat,
 					endsInMs: this.endsAt === null ? null : Math.max(0, this.endsAt - Date.now())
 				},

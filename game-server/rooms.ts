@@ -43,6 +43,6 @@ export function publicLobbies(): LobbyInfo[] {
 			players: room.players.size,
 			phase: room.phase,
 			visibility: room.settings.visibility,
-			mode: room.settings.mode
+			rounds: room.settings.rounds.length
 		}));
 }

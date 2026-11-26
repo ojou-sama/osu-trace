@@ -1,5 +1,6 @@
 import {
 	beatmapsetKey,
+	cardCover,
 	searchKey,
 	userKey,
 	type BeatmapsetCard,
@@ -52,7 +53,7 @@ export const toCard = (
 ): BeatmapsetCard => ({
 	key: beatmapsetKey(set.id),
 	id: set.id,
-	cover: `https://assets.ppy.sh/beatmaps/${set.id}/covers/card.jpg`,
+	cover: cardCover(set.id),
 	artist: set.artist || '?',
 	title: set.title || '?',
 	mapper: set.creator || '?',

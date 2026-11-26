@@ -72,6 +72,8 @@ export type BeatmapsetView = {
 	difficulties: { id: number; version: string; stars: number; mappers: UserRef[] }[];
 };
 
+export const cardCover = (id: number) => `https://assets.ppy.sh/beatmaps/${id}/covers/card.jpg`;
+
 export const cardOf = (view: BeatmapsetView): BeatmapsetCard => ({
 	key: view.key,
 	id: view.id,
