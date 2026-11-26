@@ -39,7 +39,7 @@
 			? 'Right-click a word to add it to the search'
 			: view.type === 'search'
 				? searchLabel(view)
-				: 'Search'
+				: ''
 	);
 
 	function pickWord(event: MouseEvent) {
@@ -56,13 +56,15 @@
 </script>
 
 <article class="viewer" oncontextmenu={pickWord}>
-	<SearchBar
-		{words}
-		{placeholder}
-		{disabled}
-		onremove={removeWord}
-		onsearch={() => onmove(searchKey('words', words.join(' ')))}
-	/>
+	{#if view.type !== 'user'}
+		<SearchBar
+			{words}
+			{placeholder}
+			{disabled}
+			onremove={removeWord}
+			onsearch={() => onmove(searchKey('words', words.join(' ')))}
+		/>
+	{/if}
 
 	{#if view.type === 'beatmapset'}
 		<BeatmapsetPage {view} />
