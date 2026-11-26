@@ -8,6 +8,9 @@
 </script>
 
 <img class="cover" src={view.cover} alt="" />
+<a class="osu" href={`https://osu.ppy.sh/beatmapsets/${view.id}`} target="_blank" rel="noreferrer">
+	view on osu!
+</a>
 
 <h2>
 	<span><PageLink key={view.artist.key} label={view.artist.label} pickable /></span>
@@ -60,6 +63,9 @@
 		width: 100%;
 		max-height: 160px;
 		object-fit: cover;
+	}
+	.osu {
+		font-size: 0.75rem;
 	}
 	h2 span {
 		display: block;
