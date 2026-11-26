@@ -30,8 +30,6 @@ export type DifficultyRow = {
 	ownerName: string | null;
 };
 
-const MAX_TAGS = 15;
-
 export const cardColumns = {
 	id: catalogSets.id,
 	artist: catalogSets.artist,
@@ -72,10 +70,7 @@ export function toBeatmapsetView(set: SetRow, rows: DifficultyRow[]): Beatmapset
 		difficulties.set(row.id, difficulty);
 	}
 
-	const tags = [...new Set((set.tags ?? '').toLowerCase().split(/\s+/).filter(Boolean))].slice(
-		0,
-		MAX_TAGS
-	);
+	const tags = [...new Set((set.tags ?? '').toLowerCase().split(/\s+/).filter(Boolean))];
 	const source = (set.source ?? '').trim();
 
 	return {

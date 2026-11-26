@@ -38,6 +38,12 @@ describe('toBeatmapsetView', () => {
 		expect(view.rankedDate).toBe('2020-01-02T03:04:05.000Z');
 	});
 
+	it('keeps every tag, including numbers and non-latin script', () => {
+		const tags = ['2020', '東方', 'ボーカル', ...Array.from({ length: 40 }, (_, i) => `t${i}`)];
+		const view = toBeatmapsetView({ ...set, tags: tags.join(' ') }, []);
+		expect(view.tags.map((t) => t.label)).toEqual(tags);
+	});
+
 	it('copes with a set that has no source or tags yet', () => {
 		const view = toBeatmapsetView({ ...set, source: null, tags: null }, []);
 		expect(view.source).toBeNull();
