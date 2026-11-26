@@ -21,6 +21,13 @@ export async function configure(room: Room, player: Player, partial: Partial<Lob
 	room.broadcastState();
 }
 
+/** Shows who is ready. The host can start without everyone. */
+export function setReady(room: Room, player: Player, ready: boolean) {
+	if (room.kind !== 'lobby' || room.phase !== 'lobby') return;
+	player.ready = ready === true;
+	room.broadcastState();
+}
+
 export function transferHost(room: Room, player: Player, userId: number) {
 	room.requireHost(player);
 	if (room.kind !== 'lobby' || !room.players.has(userId)) return;

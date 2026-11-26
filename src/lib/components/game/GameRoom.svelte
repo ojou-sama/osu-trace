@@ -52,7 +52,7 @@
 	<div class="layout">
 		<section class="main">
 			{#if room.phase === 'lobby'}
-				<LobbyPanel {conn} {room} {isHost} {kind} />
+				<LobbyPanel {conn} {room} {me} {isHost} {kind} />
 			{:else if room.phase === 'playing'}
 				<RoundPanel {conn} {room} {me} {isHost} {kind} />
 			{:else}

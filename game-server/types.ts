@@ -9,6 +9,7 @@ export type Player = {
 	/** Open browser tabs. */
 	connections: Set<WebSocket>;
 	progress: PlayerProgress | null;
+	ready: boolean;
 	/** True while a move is loading. */
 	busy: boolean;
 	/** Set while the player is away and may still come back. */

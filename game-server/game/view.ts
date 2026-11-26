@@ -31,6 +31,7 @@ export function buildRoomState(
 		avatarUrl: player.avatarUrl,
 		connected: player.connections.size > 0,
 		status: statusOf(player),
+		ready: player.ready,
 		moves: player.progress ? moveCount(player.progress) : 0,
 		timeMs: player.progress ? finishTime(player.progress) : null,
 		path:

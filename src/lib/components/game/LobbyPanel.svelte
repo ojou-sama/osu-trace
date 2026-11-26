@@ -3,6 +3,7 @@
 	import {
 		RULESETS,
 		type LobbySettings,
+		type PlayerState,
 		type RoomKind,
 		type RoomState,
 		type Ruleset
@@ -11,9 +12,20 @@
 	let {
 		conn,
 		room,
+		me,
 		isHost,
 		kind
-	}: { conn: GameConnection; room: RoomState; isHost: boolean; kind: RoomKind } = $props();
+	}: {
+		conn: GameConnection;
+		room: RoomState;
+		me: PlayerState | null;
+		isHost: boolean;
+		kind: RoomKind;
+	} = $props();
+
+	const readyCount = $derived(
+		`${room.players.filter((player) => player.ready).length}/${room.players.length}`
+	);
 
 	let starting = $state(false);
 	$effect(() => {
@@ -134,13 +146,18 @@
 		</label>
 	</fieldset>
 
-	{#if isHost}
-		<button type="button" onclick={start} disabled={starting}>
-			{starting ? 'Starting...' : 'Start'}
+	<p class="row">
+		<button type="button" onclick={() => conn.send({ t: 'ready', ready: !me?.ready })}>
+			{me?.ready ? 'Unready' : 'Ready'}
 		</button>
-	{:else}
-		<p>Waiting for the host to start...</p>
-	{/if}
+		{#if isHost}
+			<button type="button" onclick={start} disabled={starting}>
+				{starting ? 'Starting...' : `Start (${readyCount})`}
+			</button>
+		{:else}
+			<span>{readyCount} ready. Waiting for the host to start...</span>
+		{/if}
+	</p>
 {/if}
 
 <style>

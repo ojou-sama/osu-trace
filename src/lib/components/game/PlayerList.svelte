@@ -17,6 +17,7 @@
 			{player.username}
 			{#if player.id === room.hostId}(host){/if}
 			{#if !player.connected}(away){/if}
+			{#if player.ready}(ready){/if}
 			{#if room.phase !== 'lobby'}
 				- {player.moves} moves, {player.status}
 			{/if}

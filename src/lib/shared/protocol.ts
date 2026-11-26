@@ -37,6 +37,7 @@ export type PlayerState = {
 	avatarUrl: string;
 	connected: boolean;
 	status: PlayerStatus;
+	ready: boolean;
 	moves: number;
 	timeMs: number | null;
 	/** Set once the round has ended. */
@@ -81,6 +82,7 @@ export type LobbyInfo = {
 export type ClientMessage =
 	| { t: 'configure'; settings: Partial<LobbySettings> }
 	| { t: 'start' }
+	| { t: 'ready'; ready: boolean }
 	| { t: 'move'; key: PageKey }
 	| { t: 'back' }
 	| { t: 'more' }

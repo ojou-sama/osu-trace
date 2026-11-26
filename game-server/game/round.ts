@@ -93,6 +93,7 @@ async function beginRound(room: Room, startId: number, endId: number) {
 	room.phase = 'playing';
 
 	for (const player of room.players.values()) {
+		player.ready = false;
 		if (player.connections.size === 0 && room.kind !== 'lobby') continue;
 		await beginPlayer(room, player);
 	}

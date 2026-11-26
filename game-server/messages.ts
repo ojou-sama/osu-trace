@@ -36,6 +36,8 @@ async function dispatch(room: Room, player: Player, ws: WebSocket, message: Clie
 			return lobby.chat(room, player, message.text);
 		case 'lobby':
 			return lobby.returnToLobby(room, player);
+		case 'ready':
+			return lobby.setReady(room, player, message.ready);
 		case 'start':
 			return round.hostStart(room, player);
 		case 'move':
