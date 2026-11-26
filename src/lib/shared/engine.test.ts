@@ -138,7 +138,8 @@ const card = (id: number): BeatmapsetCard => ({
 	cover: '',
 	artist: '',
 	title: '',
-	mapper: ''
+	mapper: '',
+	mapperKey: `u:${id}0`
 });
 const search = (results: BeatmapsetCard[]): SearchView => ({
 	type: 'search',
@@ -155,7 +156,7 @@ describe('arrive', () => {
 	it('allows the new page links, and finishes on the end beatmapset', () => {
 		const progress = newProgress('s:tag:x', 1_000);
 		arrive(progress, 'b:5', search([card(7)]), 'move', 99, 2_000); // the view only supplies the links
-		expect([...progress.allowed]).toEqual(['b:7']);
+		expect([...progress.allowed]).toEqual(['b:7', 'u:70']);
 		expect(progress.finishedAt).toBeNull();
 
 		arrive(progress, 'b:99', search([]) as PageView, 'move', 99, 3_000);
@@ -183,7 +184,7 @@ describe('swapPage', () => {
 
 		expect(moveCount(progress)).toBe(1);
 		expect(progress.path).toEqual(['b:1', 'x:tag:x']);
-		expect([...progress.allowed]).toEqual(['b:8']);
+		expect([...progress.allowed]).toEqual(['b:8', 'u:80']);
 
 		arrive(progress, 'b:8', search([]), 'move', 99);
 		expect(checkBack(progress)).toEqual({ ok: true, key: 'x:tag:x' });
@@ -198,7 +199,7 @@ describe('addResults', () => {
 		addResults(progress, base, { results: [card(1), card(2)], cursor: '3' });
 
 		expect(currentPage(progress).extra).toEqual({ results: [card(2)], cursor: '3' });
-		expect([...progress.allowed]).toEqual(['b:2']);
+		expect([...progress.allowed]).toEqual(['b:2', 'u:20']);
 		expect(moveCount(progress)).toBe(1); // loading more costs a move
 		expect(progress.stack).toHaveLength(1); // but is not a page to go back to
 	});

@@ -53,6 +53,7 @@ export type BeatmapsetCard = {
 	artist: string;
 	title: string;
 	mapper: string;
+	mapperKey: PageKey;
 };
 
 export type BeatmapsetView = {
@@ -77,7 +78,8 @@ export const cardOf = (view: BeatmapsetView): BeatmapsetCard => ({
 	cover: view.cover,
 	artist: view.artist.label,
 	title: view.title.label,
-	mapper: view.mapper.name
+	mapper: view.mapper.name,
+	mapperKey: view.mapper.key
 });
 
 export type UserView = {
@@ -105,6 +107,9 @@ export type SearchPage = { results: BeatmapsetCard[]; cursor: string | null };
 
 export type PageView = BeatmapsetView | UserView | SearchView;
 
+/** The set and its mapper. */
+export const cardLinks = (card: BeatmapsetCard): PageKey[] => [card.key, card.mapperKey];
+
 /** Every page linked from this page. */
 export function linksOf(view: PageView): PageKey[] {
 	const keys = new Set<PageKey>();
@@ -118,12 +123,10 @@ export function linksOf(view: PageView): PageKey[] {
 		for (const diff of view.difficulties) {
 			for (const mapper of diff.mappers) keys.add(mapper.key);
 		}
-	} else if (view.type === 'user') {
-		for (const section of view.sections) {
-			for (const card of section.beatmapsets) keys.add(card.key);
-		}
 	} else {
-		for (const card of view.results) keys.add(card.key);
+		const cards =
+			view.type === 'user' ? view.sections.flatMap((section) => section.beatmapsets) : view.results;
+		for (const key of cards.flatMap(cardLinks)) keys.add(key);
 	}
 
 	keys.delete(view.key);

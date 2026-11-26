@@ -35,7 +35,7 @@
 {/if}
 <ul class="plain">
 	{#each view.results as set (set.key)}
-		<SetCard {set} />
+		<SetCard {set} page={view.key} />
 	{/each}
 </ul>
 {#if view.cursor}

@@ -1,5 +1,6 @@
 import {
 	beatmapsetKey,
+	cardLinks,
 	linksOf,
 	parseKey,
 	wordsOf,
@@ -98,7 +99,7 @@ export function swapPage(progress: PlayerProgress, view: PageView): void {
 /** Sets what the player can do on the current page. */
 export function showPage(progress: PlayerProgress, view: PageView): void {
 	const loaded = currentPage(progress).extra?.results ?? [];
-	progress.allowed = new Set([...linksOf(view), ...loaded.map((card) => card.key)]);
+	progress.allowed = new Set([...linksOf(view), ...loaded.flatMap(cardLinks)]);
 	progress.words = new Set(wordsOnPage(view));
 }
 
@@ -124,7 +125,7 @@ export function addResults(progress: PlayerProgress, base: SearchView, next: Sea
 	const fresh = next.results.filter((card) => !seen.has(card.key));
 
 	page.extra = { results: [...loaded, ...fresh], cursor: next.cursor };
-	for (const card of fresh) progress.allowed.add(card.key);
+	for (const key of fresh.flatMap(cardLinks)) progress.allowed.add(key);
 }
 
 /** Finished players first (by clicks or time), then playing, then gave up. */

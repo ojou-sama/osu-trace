@@ -17,7 +17,7 @@
 	<h3>{section.title} ({section.beatmapsets.length})</h3>
 	<ul class="plain">
 		{#each section.beatmapsets as set (set.key)}
-			<SetCard {set} />
+			<SetCard {set} page={view.key} />
 		{/each}
 	</ul>
 {/each}

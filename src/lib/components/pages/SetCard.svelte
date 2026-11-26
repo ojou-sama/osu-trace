@@ -1,15 +1,23 @@
 <script lang="ts">
-	import type { BeatmapsetCard } from '#lib/shared/pages.ts';
+	import type { BeatmapsetCard, PageKey } from '#lib/shared/pages.ts';
 	import PageLink from './PageLink.svelte';
 
-	let { set }: { set: BeatmapsetCard } = $props();
+	/** On a mapper's own page their name is not a link. */
+	let { set, page }: { set: BeatmapsetCard; page: PageKey } = $props();
 </script>
 
 <li class="card">
 	<img src={set.cover} alt="" width="120" height="40" loading="lazy" />
 	<div>
 		<PageLink key={set.key} label={`${set.artist} - ${set.title}`} />
-		<div>mapped by {set.mapper}</div>
+		<div>
+			mapped by
+			{#if set.mapperKey === page}
+				{set.mapper}
+			{:else}
+				<PageLink key={set.mapperKey} label={set.mapper} />
+			{/if}
+		</div>
 	</div>
 </li>
 

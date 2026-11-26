@@ -95,7 +95,8 @@ describe('user page links', () => {
 		cover: '',
 		artist: '',
 		title: '',
-		mapper: ''
+		mapper: '',
+		mapperKey: id === 1 ? 'u:5' : 'u:9'
 	});
 	const user: UserView = {
 		type: 'user',
@@ -109,7 +110,7 @@ describe('user page links', () => {
 		]
 	};
 
-	it('links to every set in every section once', () => {
-		expect(linksOf(user).sort()).toEqual(['b:1', 'b:2', 'b:3']);
+	it('links to every set and other mapper once', () => {
+		expect(linksOf(user).sort()).toEqual(['b:1', 'b:2', 'b:3', 'u:9']);
 	});
 });

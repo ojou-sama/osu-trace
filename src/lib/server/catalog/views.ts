@@ -34,7 +34,8 @@ export const cardColumns = {
 	id: catalogSets.id,
 	artist: catalogSets.artist,
 	title: catalogSets.title,
-	creator: catalogSets.creator
+	creator: catalogSets.creator,
+	creatorId: catalogSets.creatorId
 };
 
 export const avatarUrl = (userId: number) => `https://a.ppy.sh/${userId}`;
@@ -47,14 +48,15 @@ export const userRef = (id: number, name?: string | null): UserRef => ({
 });
 
 export const toCard = (
-	set: Pick<SetRow, 'id' | 'artist' | 'title' | 'creator'>
+	set: Pick<SetRow, 'id' | 'artist' | 'title' | 'creator' | 'creatorId'>
 ): BeatmapsetCard => ({
 	key: beatmapsetKey(set.id),
 	id: set.id,
 	cover: `https://assets.ppy.sh/beatmaps/${set.id}/covers/card.jpg`,
 	artist: set.artist || '?',
 	title: set.title || '?',
-	mapper: set.creator || '?'
+	mapper: set.creator || '?',
+	mapperKey: userKey(set.creatorId)
 });
 
 export function toBeatmapsetView(set: SetRow, rows: DifficultyRow[]): BeatmapsetView {
