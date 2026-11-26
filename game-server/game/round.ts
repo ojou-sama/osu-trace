@@ -19,12 +19,14 @@ import { planRounds, type RoundMaps } from './plan.ts';
 import { releaseUser } from '../rooms.ts';
 import { UserFacingError, type Player } from '../types.ts';
 
+/** Starts the game, or the next round without waiting for everyone. */
 export async function hostStart(room: Room, player: Player) {
 	room.requireHost(player);
 	if (room.kind === 'daily')
 		throw new UserFacingError('bad_phase', 'The daily starts automatically');
-	if (room.phase !== 'lobby') throw new UserFacingError('bad_phase', 'A round is already running');
 	if (room.starting) return;
+	if (room.phase === 'ended' && room.hasNextRound) return startNextRound(room);
+	if (room.phase !== 'lobby') throw new UserFacingError('bad_phase', 'A round is already running');
 
 	room.starting = true;
 	try {
@@ -43,12 +45,16 @@ export async function maybeNextRound(room: Room) {
 	const present = [...room.players.values()].filter((p) => p.connections.size || p.leaveTimer);
 	if (!present.some((p) => p.connections.size) || !present.every((p) => p.ready)) return;
 
+	await startNextRound(room);
+}
+
+async function startNextRound(room: Room) {
 	room.starting = true;
 	try {
 		await beginRound(room, room.plan, room.roundIndex + 1);
 	} catch (error) {
-		// Readying up again retries.
-		for (const player of present) player.ready = false;
+		// Readying up again, or the host, retries.
+		for (const player of room.players.values()) player.ready = false;
 		room.broadcastState();
 		throw error;
 	} finally {

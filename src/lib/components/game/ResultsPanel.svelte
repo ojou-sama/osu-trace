@@ -35,6 +35,16 @@
 	const here = $derived(room.players.filter((player) => player.connected));
 	const readyCount = $derived(`${here.filter((player) => player.ready).length}/${here.length}`);
 
+	let starting = $state(false);
+	$effect(() => {
+		if (conn.error) starting = false;
+	});
+
+	function startNextRound() {
+		starting = true;
+		conn.send({ t: 'start' });
+	}
+
 	let copied = $state(false);
 	async function copyShare() {
 		try {
@@ -94,10 +104,15 @@
 	<p>The next round starts when everyone is ready.</p>
 	<p class="row">
 		<button type="button" onclick={() => conn.send({ t: 'ready', ready: !me?.ready })}>
-			{me?.ready ? 'Unready' : 'Ready'} ({readyCount})
+			{me?.ready ? 'Unready' : 'Ready'}
 		</button>
 		{#if isHost}
+			<button type="button" onclick={startNextRound} disabled={starting}>
+				{starting ? 'Starting...' : `Next round (${readyCount})`}
+			</button>
 			<button type="button" onclick={() => conn.send({ t: 'lobby' })}>End game</button>
+		{:else}
+			<span>{readyCount} ready</span>
 		{/if}
 	</p>
 {:else if isHost}
