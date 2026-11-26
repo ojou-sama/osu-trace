@@ -1,15 +1,13 @@
-import { dev } from '$app/environment';
-import { runtimeConfig } from '$lib/server/config';
+import { dev } from '$app/env';
+import * as env from '$app/env/private';
 import type { Cookies } from '@sveltejs/kit';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 
 const AUTH_COOKIE_NAME = 'osu_session';
 const THIRTY_DAYS_IN_SECONDS = 60 * 60 * 24 * 30;
 
-export type AuthUserSession = App.OsuAuthUser;
-
 function getSessionSecret() {
-	const secret = runtimeConfig.sessionSecret;
+	const secret = env.SESSION_SECRET;
 
 	if (!secret) {
 		throw new Error('SESSION_SECRET is not set');
@@ -22,13 +20,13 @@ function signPayload(payload: string): string {
 	return createHmac('sha256', getSessionSecret()).update(payload).digest('base64url');
 }
 
-function makeCookieValue(session: AuthUserSession): string {
+function makeCookieValue(session: App.OsuAuthUser): string {
 	const payload = Buffer.from(JSON.stringify(session), 'utf-8').toString('base64url');
 	const signature = signPayload(payload);
 	return `${payload}.${signature}`;
 }
 
-function parseCookieValue(cookieValue: string): AuthUserSession | null {
+function parseCookieValue(cookieValue: string): App.OsuAuthUser | null {
 	const [payload, signature] = cookieValue.split('.');
 	if (!payload || !signature) return null;
 
@@ -39,7 +37,9 @@ function parseCookieValue(cookieValue: string): AuthUserSession | null {
 	if (!isSignatureValid) return null;
 
 	try {
-		const decoded = JSON.parse(Buffer.from(payload, 'base64url').toString('utf-8')) as AuthUserSession;
+		const decoded = JSON.parse(
+			Buffer.from(payload, 'base64url').toString('utf-8')
+		) as App.OsuAuthUser;
 		if (
 			typeof decoded.id !== 'number' ||
 			typeof decoded.username !== 'string' ||
@@ -54,14 +54,14 @@ function parseCookieValue(cookieValue: string): AuthUserSession | null {
 	}
 }
 
-export function readAuthSessionCookie(cookies: Cookies): AuthUserSession | null {
+export function readAuthSessionCookie(cookies: Cookies): App.OsuAuthUser | null {
 	const raw = cookies.get(AUTH_COOKIE_NAME);
 	if (!raw) return null;
 
 	return parseCookieValue(raw);
 }
 
-export function setAuthSessionCookie(cookies: Cookies, session: AuthUserSession): void {
+export function setAuthSessionCookie(cookies: Cookies, session: App.OsuAuthUser): void {
 	cookies.set(AUTH_COOKIE_NAME, makeCookieValue(session), {
 		path: '/',
 		httpOnly: true,

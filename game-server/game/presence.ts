@@ -1,0 +1,110 @@
+// Joining and leaving a room.
+import type { WebSocket } from 'ws';
+import { isDone } from '#lib/shared/engine.ts';
+import type { WsTokenPayload } from '#lib/shared/token.ts';
+import type { Room } from '../room.ts';
+import { claimRoom, closeRoom, keepRoom, openRoom, releaseUser } from '../rooms.ts';
+import { DISCONNECT_GRACE_MS, MAX_LOBBY_PLAYERS, type Player } from '../types.ts';
+import * as round from './round.ts';
+
+export async function join(roomId: string, user: WsTokenPayload, ws: WebSocket) {
+	const room = openRoom(roomId);
+	const refuse = (code: string, message: string) => {
+		room.sendError(ws, code, message);
+		ws.close();
+	};
+
+	const existing = room.players.get(user.id);
+	if (!existing) {
+		if (room.kind === 'daily' && room.id !== `daily-${user.id}`) {
+			return refuse('forbidden', 'This is not your daily room');
+		}
+		if (room.kind === 'lobby' && room.players.size >= MAX_LOBBY_PLAYERS) {
+			return refuse('room_full', 'This lobby is full');
+		}
+	}
+	if (!claimRoom(user.id, room.id)) {
+		return refuse('already_in_game', 'You are already in a game');
+	}
+
+	const player = existing ?? addPlayer(room, user);
+	keepRoom(room);
+	if (player.leaveTimer) clearTimeout(player.leaveTimer);
+	player.leaveTimer = null;
+	player.connections.add(ws);
+
+	// Joining mid-round starts on the start page.
+	if (room.phase === 'playing' && !player.progress) {
+		await round.beginPlayer(room, player).catch((error) => room.reportError(ws, error));
+	}
+
+	room.broadcastState();
+	room.sendPage(player);
+
+	if (room.kind === 'daily' && room.phase === 'lobby' && !room.start) {
+		await round.startDaily(room, player, ws);
+	}
+}
+
+/** A closed tab. The player has a grace period to come back. */
+export function disconnect(room: Room, player: Player, ws: WebSocket) {
+	if (!player.connections.delete(ws) || player.connections.size > 0) return;
+
+	player.leaveTimer = setTimeout(() => {
+		player.leaveTimer = null;
+		drop(room, player).catch((error) => console.error(error));
+	}, DISCONNECT_GRACE_MS);
+	room.broadcastState();
+}
+
+/** Leaving on purpose frees the player right away. */
+export async function leave(room: Room, player: Player, ws: WebSocket) {
+	player.connections.delete(ws);
+	if (player.connections.size > 0) return;
+
+	if (player.leaveTimer) clearTimeout(player.leaveTimer);
+	player.leaveTimer = null;
+	await drop(room, player);
+}
+
+function addPlayer(room: Room, user: WsTokenPayload): Player {
+	const player: Player = {
+		id: user.id,
+		username: user.username,
+		avatarUrl: user.avatarUrl,
+		connections: new Set(),
+		progress: null,
+		busy: false,
+		leaveTimer: null,
+		chatTimes: []
+	};
+	room.players.set(user.id, player);
+	room.hostId ??= user.id;
+	return player;
+}
+
+async function drop(room: Room, player: Player) {
+	if (player.connections.size > 0) return;
+	releaseUser(player.id, room.id);
+
+	// Mid-round, a lobby keeps the player in the standings as gave up.
+	const keepInStandings = room.phase === 'playing' && room.kind === 'lobby';
+	if (keepInStandings) {
+		if (player.progress && !isDone(player.progress)) player.progress.gaveUp = true;
+	} else {
+		room.players.delete(player.id);
+	}
+	if (room.hostId === player.id) room.hostId = nextHost(room);
+
+	room.broadcastState();
+	if (keepInStandings) await round.endIfAllDone(room);
+
+	const abandoned = [...room.players.values()].every((p) => !p.connections.size && !p.leaveTimer);
+	if (abandoned) closeRoom(room);
+}
+
+/** The longest-standing connected player. */
+function nextHost(room: Room): number | null {
+	const players = [...room.players.values()];
+	return (players.find((p) => p.connections.size > 0) ?? players[0])?.id ?? null;
+}

@@ -2,17 +2,12 @@ import {
 	getOsuUserFromCode,
 	OAUTH_NEXT_COOKIE_NAME,
 	OAUTH_STATE_COOKIE_NAME
-} from '$lib/server/osu/user-oauth';
-import {
-	clearAuthSessionCookie,
-	setAuthSessionCookie
-} from '$lib/server/auth/session';
+} from '#lib/server/auth/osu-oauth.ts';
+import { safePath } from '#lib/server/auth/redirect.ts';
+import { clearAuthSessionCookie, setAuthSessionCookie } from '#lib/server/auth/session.ts';
+import { upsertUser } from '#lib/server/auth/users.ts';
 import type { RequestHandler } from './$types';
 import { error, redirect } from '@sveltejs/kit';
-
-function isSafeRelativePath(pathname: string): boolean {
-	return pathname.startsWith('/') && !pathname.startsWith('//');
-}
 
 export const GET: RequestHandler = async ({ cookies, url }) => {
 	const oauthError = url.searchParams.get('error');
@@ -21,21 +16,21 @@ export const GET: RequestHandler = async ({ cookies, url }) => {
 
 	if (oauthError) {
 		clearAuthSessionCookie(cookies);
-		throw redirect(302, '/?auth=denied');
+		redirect(302, '/?auth=denied');
 	}
 
 	if (!code || !state) {
-		throw error(400, 'Missing OAuth callback parameters');
+		error(400, 'Missing OAuth callback parameters');
 	}
 
 	const expectedState = cookies.get(OAUTH_STATE_COOKIE_NAME);
 	cookies.delete(OAUTH_STATE_COOKIE_NAME, { path: '/' });
 
 	if (!expectedState || expectedState !== state) {
-		throw error(400, 'Invalid OAuth state');
+		error(400, 'Invalid OAuth state');
 	}
 
-	const nextPath = cookies.get(OAUTH_NEXT_COOKIE_NAME);
+	const nextPath = safePath(cookies.get(OAUTH_NEXT_COOKIE_NAME));
 	cookies.delete(OAUTH_NEXT_COOKIE_NAME, { path: '/' });
 
 	let user: App.OsuAuthUser;
@@ -44,14 +39,11 @@ export const GET: RequestHandler = async ({ cookies, url }) => {
 		user = await getOsuUserFromCode(code);
 	} catch {
 		clearAuthSessionCookie(cookies);
-		throw redirect(302, '/?auth=failed');
+		redirect(302, '/?auth=failed');
 	}
 
+	await upsertUser(user);
 	setAuthSessionCookie(cookies, user);
 
-	if (nextPath && isSafeRelativePath(nextPath)) {
-		throw redirect(302, nextPath);
-	}
-
-	throw redirect(302, `/profile/${user.id}`);
+	redirect(302, nextPath ?? `/profile/${user.id}`);
 };

@@ -1,15 +1,85 @@
-import { sql } from 'drizzle-orm';
+import { sql, type SQLWrapper } from 'drizzle-orm';
 import {
 	boolean,
 	date,
+	index,
 	integer,
 	jsonb,
+	pgSchema,
 	pgTable,
+	primaryKey,
+	real,
 	serial,
 	text,
 	timestamp,
 	uniqueIndex
 } from 'drizzle-orm/pg-core';
+
+/** Lowercase words of the given columns, as an array. */
+export const wordsIn = (...columns: SQLWrapper[]) =>
+	sql`regexp_split_to_array(lower(${sql.join(
+		columns.map((column) => sql`coalesce(${column}, '')`),
+		sql.raw(" || ' ' || ")
+	)}), '[^[:alnum:]]+')`;
+
+/** Every ranked, approved and loved beatmapset. Filled by scripts/catalog. */
+export const catalog = pgSchema('catalog');
+
+export const catalogSets = catalog.table(
+	'sets',
+	{
+		id: integer('id').primaryKey(),
+		status: text('status').notNull(),
+		rankedDate: timestamp('ranked_date', { withTimezone: true }),
+		submittedDate: timestamp('submitted_date', { withTimezone: true }),
+		artist: text('artist').notNull().default(''),
+		title: text('title').notNull().default(''),
+		source: text('source'),
+		tags: text('tags'),
+		/** The user who uploaded the set. */
+		creator: text('creator').notNull(),
+		creatorId: integer('creator_id').notNull(),
+		favouriteCount: integer('favourite_count').notNull().default(0)
+	},
+	(table) => [
+		index('catalog_sets_artist').on(sql`lower(${table.artist})`),
+		index('catalog_sets_title').on(sql`lower(${table.title})`),
+		index('catalog_sets_source').on(sql`lower(${table.source})`),
+		index('catalog_sets_tags').using('gin', sql`string_to_array(lower(${table.tags}), ' ')`),
+		index('catalog_sets_words').using(
+			'gin',
+			wordsIn(table.artist, table.title, table.creator, table.tags)
+		),
+		index('catalog_sets_creator').on(table.creatorId)
+	]
+);
+
+export const catalogBeatmaps = catalog.table(
+	'beatmaps',
+	{
+		id: integer('id').primaryKey(),
+		setId: integer('set_id').notNull(),
+		version: text('version').notNull(),
+		/** 0 osu, 1 taiko, 2 catch, 3 mania (the osu! API's mode_int). */
+		mode: integer('mode').notNull(),
+		stars: real('stars').notNull()
+	},
+	(table) => [index('catalog_beatmaps_set').on(table.setId)]
+);
+
+/** Difficulty owners. A collab has several. */
+export const catalogOwners = catalog.table(
+	'owners',
+	{
+		beatmapId: integer('beatmap_id').notNull(),
+		userId: integer('user_id').notNull(),
+		username: text('username').notNull()
+	},
+	(table) => [
+		primaryKey({ columns: [table.beatmapId, table.userId] }),
+		index('catalog_owners_user').on(table.userId)
+	]
+);
 
 export const users = pgTable('users', {
 	id: serial('id').primaryKey(),
@@ -17,7 +87,6 @@ export const users = pgTable('users', {
 	username: text('username').notNull(),
 	avatarUrl: text('avatar_url'),
 	isAdmin: boolean('is_admin').notNull().default(false),
-	sessionToken: text('session_token'),
 	createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 	updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
 });
@@ -28,7 +97,9 @@ export const games = pgTable('games', {
 	status: text('status').notNull().default('pending'),
 	startBeatmapsetId: integer('start_beatmapset_id').notNull(),
 	endBeatmapsetId: integer('end_beatmapset_id').notNull(),
-	createdByUserId: integer('created_by_user_id').references(() => users.id, { onDelete: 'set null' }),
+	createdByUserId: integer('created_by_user_id').references(() => users.id, {
+		onDelete: 'set null'
+	}),
 	startedAt: timestamp('started_at', { withTimezone: true }),
 	endedAt: timestamp('ended_at', { withTimezone: true }),
 	createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
@@ -43,8 +114,11 @@ export const paths = pgTable('paths', {
 		.notNull()
 		.references(() => users.id, { onDelete: 'cascade' }),
 	moveCount: integer('move_count').notNull().default(0),
+	durationMs: integer('duration_ms'),
 	isValid: boolean('is_valid').notNull().default(true),
-	pathData: jsonb('path_data').notNull().default(sql`'[]'::jsonb`),
+	pathData: jsonb('path_data')
+		.notNull()
+		.default(sql`'[]'::jsonb`),
 	createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
 });
 
@@ -74,7 +148,9 @@ export const dailyPuzzles = pgTable('daily_puzzles', {
 	puzzleDate: date('puzzle_date').notNull().unique(),
 	startBeatmapsetId: integer('start_beatmapset_id').notNull(),
 	endBeatmapsetId: integer('end_beatmapset_id').notNull(),
-	createdByUserId: integer('created_by_user_id').references(() => users.id, { onDelete: 'set null' }),
+	createdByUserId: integer('created_by_user_id').references(() => users.id, {
+		onDelete: 'set null'
+	}),
 	createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
 });
 
@@ -87,3 +163,24 @@ export const lobbyChat = pgTable('lobby_chat', {
 	message: text('message').notNull(),
 	createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
 });
+
+/** A finished daily: the player reached the end or gave up. */
+export const dailyAttempts = pgTable(
+	'daily_attempts',
+	{
+		id: serial('id').primaryKey(),
+		dailyPuzzleId: integer('daily_puzzle_id')
+			.notNull()
+			.references(() => dailyPuzzles.id, { onDelete: 'cascade' }),
+		userId: integer('user_id')
+			.notNull()
+			.references(() => users.id, { onDelete: 'cascade' }),
+		gameId: integer('game_id')
+			.notNull()
+			.references(() => games.id, { onDelete: 'cascade' }),
+		moveCount: integer('move_count').notNull(),
+		finished: boolean('finished').notNull().default(false),
+		createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
+	},
+	(table) => [uniqueIndex('daily_attempts_one_per_user').on(table.dailyPuzzleId, table.userId)]
+);

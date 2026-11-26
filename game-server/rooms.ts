@@ -1,0 +1,47 @@
+// All rooms, and which one each user is in.
+import type { LobbyInfo } from '#lib/shared/protocol.ts';
+import { Room } from './room.ts';
+import { kindOf } from './types.ts';
+
+const rooms = new Map<string, Room>();
+/** A user can be in one game at a time. */
+const occupancy = new Map<number, string>();
+
+export const findRoom = (id: string) => rooms.get(id);
+
+/** The existing room, or a new one that is not saved until `keepRoom`. */
+export const openRoom = (id: string) => rooms.get(id) ?? new Room(id, kindOf(id)!);
+
+export const keepRoom = (room: Room) => rooms.set(room.id, room);
+
+export function closeRoom(room: Room) {
+	if (rooms.get(room.id) === room) rooms.delete(room.id);
+}
+
+/** Marks the user as in this room. False if they are connected to another one. */
+export function claimRoom(userId: number, roomId: string): boolean {
+	const current = occupancy.get(userId);
+	if (current && current !== roomId) {
+		if (rooms.get(current)?.players.get(userId)?.connections.size) return false;
+	}
+	occupancy.set(userId, roomId);
+	return true;
+}
+
+/** Frees the user to join another game. */
+export function releaseUser(userId: number, roomId: string) {
+	if (occupancy.get(userId) === roomId) occupancy.delete(userId);
+}
+
+export function publicLobbies(): LobbyInfo[] {
+	return [...rooms.values()]
+		.filter((room) => room.kind === 'lobby' && room.settings.visibility === 'public')
+		.map((room) => ({
+			roomId: room.id,
+			hostName: room.players.get(room.hostId!)?.username ?? '?',
+			players: room.players.size,
+			phase: room.phase,
+			visibility: room.settings.visibility,
+			mode: room.settings.mode
+		}));
+}

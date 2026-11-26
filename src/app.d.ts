@@ -1,8 +1,5 @@
-// See https://svelte.dev/docs/kit/types#app.d.ts
-// for information about these interfaces
 declare global {
 	namespace App {
-		// interface Error {}
 		interface OsuAuthUser {
 			id: number;
 			username: string;
@@ -16,8 +13,6 @@ declare global {
 		interface PageData {
 			currentUser: OsuAuthUser | null;
 		}
-		// interface PageState {}
-		// interface Platform {}
 	}
 }
 

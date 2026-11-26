@@ -1,7 +1,7 @@
 <script lang="ts">
 	import './layout.css';
-	import favicon from '$lib/assets/favicon.svg';
-	import AuthNav from '$lib/components/AuthNav.svelte';
+	import favicon from '#lib/assets/favicon.svg';
+	import AuthNav from '#lib/components/layout/AuthNav.svelte';
 
 	let { children, data } = $props();
 </script>
@@ -16,8 +16,7 @@
 		<nav class="site-nav" aria-label="Main">
 			<a href="/">Home</a>
 			<a href="/daily">Daily</a>
-			<a href="/solo">Solo</a>
-			<a href="/tutti/demo">Tutti</a>
+			<a href="/games">Games</a>
 		</nav>
 
 		<AuthNav currentUser={data.currentUser} />
