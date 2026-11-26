@@ -21,15 +21,21 @@
 	const done = $derived(me?.status === 'finished' || me?.status === 'gaveup');
 </script>
 
-<RoundHud {conn} {room} {me} {done} />
+<div class="top">
+	<RoundHud {conn} {room} {me} {done} />
 
-<p class="row">
-	<button type="button" onclick={conn.back} disabled={done || !conn.canBack}>Back (1 move)</button>
-	<button type="button" onclick={() => conn.send({ t: 'giveup' })} disabled={done}>Give up</button>
-	{#if kind === 'lobby' && isHost}
-		<button type="button" onclick={() => conn.send({ t: 'end' })}>End round</button>
-	{/if}
-</p>
+	<p class="row">
+		<button type="button" onclick={conn.back} disabled={done || !conn.canBack}>
+			Back (1 move)
+		</button>
+		<button type="button" onclick={() => conn.send({ t: 'giveup' })} disabled={done}>
+			Give up
+		</button>
+		{#if kind === 'lobby' && isHost}
+			<button type="button" onclick={() => conn.send({ t: 'end' })}>End round</button>
+		{/if}
+	</p>
+</div>
 
 {#if done}
 	<p>
@@ -50,3 +56,18 @@
 {:else}
 	<p>Loading page...</p>
 {/if}
+
+<style>
+	.top {
+		position: sticky;
+		top: 0;
+		z-index: 1;
+		/* The page's background, so content does not show through. */
+		background: #f6f6f6;
+		padding-top: 0.5rem;
+	}
+	.top p {
+		margin: 0;
+		padding-bottom: 0.5rem;
+	}
+</style>

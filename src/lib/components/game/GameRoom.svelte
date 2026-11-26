@@ -80,6 +80,10 @@
 		min-width: 0;
 	}
 	.side {
+		position: sticky;
+		top: 0.5rem;
+		max-height: calc(100vh - 1rem);
+		overflow-y: auto;
 		width: 18rem;
 		border: 1px solid #ccc;
 		padding: 0.75rem;

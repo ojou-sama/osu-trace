@@ -53,6 +53,6 @@
 		justify-content: space-between;
 		border: 1px solid #ccc;
 		padding: 0.5rem 0.75rem;
-		margin-bottom: 0.75rem;
+		margin-bottom: 0.5rem;
 	}
 </style>
