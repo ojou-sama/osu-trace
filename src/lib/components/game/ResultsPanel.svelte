@@ -33,7 +33,9 @@
 
 	const hasNextRound = $derived(room.round < room.roundCount);
 	const here = $derived(room.players.filter((player) => player.connected));
-	const readyCount = $derived(`${here.filter((player) => player.ready).length}/${here.length}`);
+	const ready = $derived(here.filter((player) => player.ready).length);
+	const readyCount = $derived(`${ready}/${here.length}`);
+	const nextLabel = $derived(ready < here.length ? 'Force start' : 'Next round');
 
 	let starting = $state(false);
 	$effect(() => {
@@ -108,7 +110,7 @@
 		</button>
 		{#if isHost}
 			<button type="button" onclick={startNextRound} disabled={starting}>
-				{starting ? 'Starting...' : `Next round (${readyCount})`}
+				{starting ? 'Starting...' : `${nextLabel} (${readyCount})`}
 			</button>
 			<button type="button" onclick={() => conn.send({ t: 'lobby' })}>End game</button>
 		{:else}

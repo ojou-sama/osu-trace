@@ -26,9 +26,9 @@
 		kind: RoomKind;
 	} = $props();
 
-	const readyCount = $derived(
-		`${room.players.filter((player) => player.ready).length}/${room.players.length}`
-	);
+	const ready = $derived(room.players.filter((player) => player.ready).length);
+	const readyCount = $derived(`${ready}/${room.players.length}`);
+	const startLabel = $derived(ready < room.players.length ? 'Force start' : 'Start');
 
 	let starting = $state(false);
 	$effect(() => {
@@ -156,7 +156,7 @@
 		</button>
 		{#if isHost}
 			<button type="button" onclick={start} disabled={starting}>
-				{starting ? 'Starting...' : `Start (${readyCount})`}
+				{starting ? 'Starting...' : `${startLabel} (${readyCount})`}
 			</button>
 		{:else}
 			<span>{readyCount} ready. Waiting for the host to start...</span>
