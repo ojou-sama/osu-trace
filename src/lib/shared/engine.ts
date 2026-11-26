@@ -88,6 +88,13 @@ export function currentPage(progress: PlayerProgress): HistoryEntry {
 	return progress.stack[progress.stack.length - 1];
 }
 
+/** Replaces the current page, such as when a search is switched to exact. Not a move. */
+export function swapPage(progress: PlayerProgress, view: PageView): void {
+	progress.path[progress.path.length - 1] = view.key;
+	progress.stack[progress.stack.length - 1] = { key: view.key, extra: null };
+	showPage(progress, view);
+}
+
 /** Sets what the player can do on the current page. */
 export function showPage(progress: PlayerProgress, view: PageView): void {
 	const loaded = currentPage(progress).extra?.results ?? [];

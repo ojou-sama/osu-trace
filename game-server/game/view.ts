@@ -19,7 +19,10 @@ function statusOf(player: Player): PlayerStatus {
 
 type RoomSnapshot = Omit<RoomState, 'players'> & { players: Player[] };
 
-export function buildRoomState(room: RoomSnapshot, nameOf: (key: PageKey) => string): RoomState {
+export function buildRoomState(
+	room: RoomSnapshot,
+	describe: (key: PageKey) => { label: string; mapper: string | null }
+): RoomState {
 	const revealPaths = room.phase === 'ended';
 
 	const players: PlayerState[] = room.players.map((player) => ({
@@ -32,7 +35,7 @@ export function buildRoomState(room: RoomSnapshot, nameOf: (key: PageKey) => str
 		timeMs: player.progress ? finishTime(player.progress) : null,
 		path:
 			revealPaths && player.progress
-				? player.progress.path.map((key) => ({ key, label: nameOf(key) }))
+				? player.progress.path.map((key) => ({ key, ...describe(key) }))
 				: null
 	}));
 

@@ -8,9 +8,10 @@ import {
 	currentPage,
 	isDone,
 	newProgress,
-	showPage
+	showPage,
+	swapPage
 } from '#lib/shared/engine.ts';
-import { beatmapsetKey, cardOf, type PageKey } from '#lib/shared/pages.ts';
+import { beatmapsetKey, cardOf, parseKey, searchKey, type PageKey } from '#lib/shared/pages.ts';
 import { app } from '../app-client.ts';
 import type { Room } from '../room.ts';
 import { releaseUser } from '../rooms.ts';
@@ -141,6 +142,27 @@ export async function loadMore(room: Room, player: Player) {
 	player.busy = true;
 	try {
 		addResults(progress, base, await app.searchMore(base.key, cursor));
+	} finally {
+		player.busy = false;
+	}
+
+	room.sendPage(player);
+}
+
+/** The exact match toggle on a search page. Not a move. */
+export async function setExact(room: Room, player: Player, exact: boolean) {
+	const progress = player.progress;
+	if (room.phase !== 'playing' || !progress || isDone(progress) || player.busy) return;
+
+	const current = currentPage(progress).key;
+	const page = parseKey(current);
+	if (page?.type !== 'search' || page.field === 'words') return;
+	const key = searchKey(page.field, page.query, exact === true);
+	if (key === current) return;
+
+	player.busy = true;
+	try {
+		swapPage(progress, await room.getView(key));
 	} finally {
 		player.busy = false;
 	}

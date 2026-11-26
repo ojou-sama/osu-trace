@@ -1,0 +1,4 @@
+DROP INDEX "catalog"."catalog_sets_words";--> statement-breakpoint
+CREATE INDEX "catalog_beatmaps_words" ON "catalog"."beatmaps" USING gin (regexp_split_to_array(lower(coalesce("version", '')), '[^[:alnum:]]+'));--> statement-breakpoint
+CREATE INDEX "catalog_owners_words" ON "catalog"."owners" USING gin (regexp_split_to_array(lower(coalesce("username", '')), '[^[:alnum:]]+'));--> statement-breakpoint
+CREATE INDEX "catalog_sets_all_words" ON "catalog"."sets" USING gin (regexp_split_to_array(lower(coalesce("artist", '') || ' ' || coalesce("title", '') || ' ' || coalesce("creator", '') || ' ' || coalesce("source", '') || ' ' || coalesce("tags", '')), '[^[:alnum:]]+'));

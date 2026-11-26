@@ -9,7 +9,8 @@ import {
 	finishTime,
 	moveCount,
 	newProgress,
-	sortStandings
+	sortStandings,
+	swapPage
 } from './engine';
 import type { BeatmapsetCard, PageView, SearchView } from './pages';
 
@@ -144,6 +145,7 @@ const search = (results: BeatmapsetCard[]): SearchView => ({
 	key: 's:tag:x',
 	field: 'tag',
 	query: 'x',
+	exact: false,
 	total: 10,
 	results,
 	cursor: '2'
@@ -169,6 +171,22 @@ describe('arrive', () => {
 		arrive(progress, 's:tag:x', search([]), 'back', 99);
 
 		expect(progress.allowed.has('b:8')).toBe(true);
+	});
+});
+
+describe('swapPage', () => {
+	it('replaces the current page without counting a move, and back returns to it', () => {
+		const progress = newProgress('b:1');
+		arrive(progress, 's:tag:x', search([card(7)]), 'move', 99);
+
+		swapPage(progress, { ...search([card(8)]), key: 'x:tag:x', exact: true });
+
+		expect(moveCount(progress)).toBe(1);
+		expect(progress.path).toEqual(['b:1', 'x:tag:x']);
+		expect([...progress.allowed]).toEqual(['b:8']);
+
+		arrive(progress, 'b:8', search([]), 'move', 99);
+		expect(checkBack(progress)).toEqual({ ok: true, key: 'x:tag:x' });
 	});
 });
 

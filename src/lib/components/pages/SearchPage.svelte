@@ -6,12 +6,29 @@
 	let {
 		view,
 		loadingMore,
-		onmore
-	}: { view: SearchView; loadingMore: boolean; onmore: () => void } = $props();
+		onmore,
+		onexact
+	}: {
+		view: SearchView;
+		loadingMore: boolean;
+		onmore: () => void;
+		onexact: (exact: boolean) => void;
+	} = $props();
 
 	const nav = getNav();
 </script>
 
+{#if view.field !== 'words'}
+	<label>
+		<input
+			type="checkbox"
+			checked={view.exact}
+			disabled={nav.disabled}
+			onchange={(event) => onexact(event.currentTarget.checked)}
+		/>
+		Exact {view.field} match
+	</label>
+{/if}
 <p>Showing {view.results.length} of {view.total} results</p>
 {#if view.results.length === 0}
 	<p>No results. Use back.</p>

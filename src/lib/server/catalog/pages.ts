@@ -11,7 +11,7 @@ const newestFirst = [desc(catalogSets.rankedDate), desc(catalogSets.id)];
 export async function getPageView(key: ParsedKey): Promise<PageView | null> {
 	if (key.type === 'beatmapset') return getBeatmapset(key.id);
 	if (key.type === 'user') return getUser(key.id);
-	return getSearch(key.field, key.query);
+	return getSearch(key);
 }
 
 async function getBeatmapset(id: number) {

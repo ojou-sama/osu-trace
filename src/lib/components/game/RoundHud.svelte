@@ -20,8 +20,8 @@
 
 <header class="hud">
 	<div>
-		<div>Start: {room.start?.artist} - {room.start?.title}</div>
-		<div>Goal: <strong>{room.end?.artist} - {room.end?.title}</strong></div>
+		<div>Start: {room.start?.artist} - {room.start?.title} ({room.start?.mapper})</div>
+		<div>Goal: <strong>{room.end?.artist} - {room.end?.title}</strong> ({room.end?.mapper})</div>
 		{#if room.end}
 			<img src={room.end.cover} alt="" width="120" height="40" />
 		{/if}

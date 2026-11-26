@@ -40,7 +40,8 @@ export type PlayerState = {
 	moves: number;
 	timeMs: number | null;
 	/** Set once the round has ended. */
-	path: { key: PageKey; label: string }[] | null;
+	/** `mapper` is set for beatmapsets. */
+	path: { key: PageKey; label: string; mapper: string | null }[] | null;
 };
 
 export type ChatMessage = {
@@ -81,6 +82,7 @@ export type ClientMessage =
 	| { t: 'move'; key: PageKey }
 	| { t: 'back' }
 	| { t: 'more' }
+	| { t: 'exact'; exact: boolean }
 	| { t: 'giveup' }
 	| { t: 'chat'; text: string }
 	| { t: 'end' }

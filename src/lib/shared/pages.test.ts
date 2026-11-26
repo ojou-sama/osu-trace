@@ -16,8 +16,11 @@ describe('page keys', () => {
 		expect(parseKey('s:artist:camellia')).toEqual({
 			type: 'search',
 			field: 'artist',
-			query: 'camellia'
+			query: 'camellia',
+			exact: false
 		});
+		expect(parseKey('x:tag:foo')).toMatchObject({ field: 'tag', exact: true });
+		expect(parseKey('x:words:foo')).toBeNull();
 		expect(parseKey('s:title:re:zero')).toMatchObject({ field: 'title', query: 're:zero' });
 		expect(parseKey('s:camellia')).toBeNull();
 		expect(parseKey('b:abc')).toBeNull();
@@ -28,6 +31,7 @@ describe('page keys', () => {
 
 	it('normalizes search keys', () => {
 		expect(searchKey('artist', '  Camellia ')).toBe('s:artist:camellia');
+		expect(searchKey('artist', 'Camellia', true)).toBe('x:artist:camellia');
 	});
 });
 

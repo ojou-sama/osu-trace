@@ -45,6 +45,7 @@
 		loadingMore={conn.loadingMore}
 		onmove={conn.move}
 		onmore={conn.more}
+		onexact={conn.setExact}
 	/>
 {:else}
 	<p>Loading page...</p>

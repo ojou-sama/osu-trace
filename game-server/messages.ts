@@ -44,6 +44,8 @@ async function dispatch(room: Room, player: Player, ws: WebSocket, message: Clie
 			return round.move(room, player, 'back');
 		case 'more':
 			return round.loadMore(room, player);
+		case 'exact':
+			return round.setExact(room, player, message.exact);
 		case 'giveup':
 			return round.giveUp(room, player);
 		case 'end':

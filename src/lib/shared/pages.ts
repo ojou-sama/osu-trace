@@ -2,22 +2,23 @@
 //   b:<id>               beatmapset
 //   u:<id>               user
 //   s:<field>:<query>    search results
+//   x:<field>:<query>    search results, exact match on that field
 
 export type PageKey = string;
 
-/** The first four match one field exactly. "words" is a search built from words on a page. */
+/** The first four come from links. "words" is a search built from words on a page. */
 const SEARCH_FIELDS = ['artist', 'title', 'source', 'tag', 'words'] as const;
 export type SearchField = (typeof SEARCH_FIELDS)[number];
 
 export type ParsedKey =
 	| { type: 'beatmapset'; id: number }
 	| { type: 'user'; id: number }
-	| { type: 'search'; field: SearchField; query: string };
+	| { type: 'search'; field: SearchField; query: string; exact: boolean };
 
 export const beatmapsetKey = (id: number): PageKey => `b:${id}`;
 export const userKey = (id: number): PageKey => `u:${id}`;
-export const searchKey = (field: SearchField, query: string): PageKey =>
-	`s:${field}:${query.trim().toLowerCase()}`;
+export const searchKey = (field: SearchField, query: string, exact = false): PageKey =>
+	`${exact ? 'x' : 's'}:${field}:${query.trim().toLowerCase()}`;
 
 export function parseKey(key: string): ParsedKey | null {
 	if (typeof key !== 'string' || key.length < 3 || key.length > 500) return null;
@@ -30,10 +31,12 @@ export function parseKey(key: string): ParsedKey | null {
 		return kind === 'b:' ? { type: 'beatmapset', id } : { type: 'user', id };
 	}
 
-	if (kind === 's:') {
+	if (kind === 's:' || kind === 'x:') {
+		const exact = kind === 'x:';
 		const field = SEARCH_FIELDS.find((name) => rest.startsWith(`${name}:`));
 		const query = field ? rest.slice(field.length + 1).trim() : '';
-		return field && query ? { type: 'search', field, query } : null;
+		if (!field || !query || (exact && field === 'words')) return null;
+		return { type: 'search', field, query, exact };
 	}
 
 	return null;
@@ -91,6 +94,7 @@ export type SearchView = {
 	key: PageKey;
 	field: SearchField;
 	query: string;
+	exact: boolean;
 	total: number;
 	results: BeatmapsetCard[];
 	/** For loading more results. Null when there are none. */
@@ -136,13 +140,21 @@ export function wordsOnPage(view: PageView): string[] {
 	return [...links.map((link) => link.label), view.mapper.name].flatMap(wordsOf);
 }
 
-export const searchLabel = (field: SearchField, query: string) =>
-	`${field === 'words' ? 'search' : field}: ${query}`;
+export const searchLabel = ({
+	field,
+	query,
+	exact
+}: Pick<SearchView, 'field' | 'query' | 'exact'>) =>
+	`${field === 'words' ? 'search' : field}: ${query}${exact ? ' (exact)' : ''}`;
 
 /** A page's display name, or "?" if the page is not loaded. */
 export function labelOf(view: PageView | undefined): string {
 	if (!view) return '?';
 	if (view.type === 'beatmapset') return `${view.artist.label} - ${view.title.label}`;
 	if (view.type === 'user') return view.username;
-	return searchLabel(view.field, view.query);
+	return searchLabel(view);
 }
+
+/** A beatmapset page's mapper, or null for other pages. */
+export const mapperOf = (view: PageView | undefined): string | null =>
+	view?.type === 'beatmapset' ? view.mapper.name : null;

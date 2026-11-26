@@ -45,7 +45,8 @@
 <h2>Results</h2>
 <p>Ranked by {room.settings.scoring === 'time' ? 'fastest time' : 'fewest clicks'}</p>
 <p>
-	{room.start?.artist} - {room.start?.title} &rarr; {room.end?.artist} - {room.end?.title}
+	{room.start?.artist} - {room.start?.title} ({room.start?.mapper}) &rarr;
+	{room.end?.artist} - {room.end?.title} ({room.end?.mapper})
 </p>
 
 <ol>
@@ -59,7 +60,7 @@
 				<details>
 					<summary>Path ({player.path.length - 1} moves)</summary>
 					<ol>
-						{#each player.path as { key, label }, i (`${i}-${key}`)}
+						{#each player.path as { key, label, mapper }, i (`${i}-${key}`)}
 							{@const href = osuUrl(key)}
 							<li>
 								{#if href}
@@ -67,6 +68,7 @@
 								{:else}
 									{label}
 								{/if}
+								{#if mapper}({mapper}){/if}
 							</li>
 						{/each}
 					</ol>

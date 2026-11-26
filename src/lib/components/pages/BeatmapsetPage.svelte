@@ -10,8 +10,8 @@
 <img class="cover" src={view.cover} alt="" />
 
 <h2>
-	<PageLink key={view.artist.key} label={view.artist.label} pickable /> -
-	<PageLink key={view.title.key} label={view.title.label} pickable />
+	<span><PageLink key={view.artist.key} label={view.artist.label} pickable /></span>
+	<span><PageLink key={view.title.key} label={view.title.label} pickable /></span>
 </h2>
 
 <p class="row">
@@ -60,6 +60,9 @@
 		width: 100%;
 		max-height: 160px;
 		object-fit: cover;
+	}
+	h2 span {
+		display: block;
 	}
 	dl {
 		display: grid;

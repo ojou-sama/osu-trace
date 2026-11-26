@@ -10,8 +10,7 @@ export const GET: RequestHandler = async ({ request, url }) => {
 
 	const key = parseKey(url.searchParams.get('key') ?? '');
 	const cursor = url.searchParams.get('cursor');
-	const page =
-		key?.type === 'search' && cursor ? await getSearchPage(key.field, key.query, cursor) : null;
+	const page = key?.type === 'search' && cursor ? await getSearchPage(key, cursor) : null;
 	if (!page) return json({ error: 'Missing or invalid key or cursor' }, { status: 400 });
 
 	return json(page);

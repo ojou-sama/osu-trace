@@ -46,9 +46,9 @@ export const catalogSets = catalog.table(
 		index('catalog_sets_title').on(sql`lower(${table.title})`),
 		index('catalog_sets_source').on(sql`lower(${table.source})`),
 		index('catalog_sets_tags').using('gin', sql`string_to_array(lower(${table.tags}), ' ')`),
-		index('catalog_sets_words').using(
+		index('catalog_sets_all_words').using(
 			'gin',
-			wordsIn(table.artist, table.title, table.creator, table.tags)
+			wordsIn(table.artist, table.title, table.creator, table.source, table.tags)
 		),
 		index('catalog_sets_creator').on(table.creatorId)
 	]
@@ -64,7 +64,10 @@ export const catalogBeatmaps = catalog.table(
 		mode: integer('mode').notNull(),
 		stars: real('stars').notNull()
 	},
-	(table) => [index('catalog_beatmaps_set').on(table.setId)]
+	(table) => [
+		index('catalog_beatmaps_set').on(table.setId),
+		index('catalog_beatmaps_words').using('gin', wordsIn(table.version))
+	]
 );
 
 /** Difficulty owners. A collab has several. */
@@ -77,7 +80,8 @@ export const catalogOwners = catalog.table(
 	},
 	(table) => [
 		primaryKey({ columns: [table.beatmapId, table.userId] }),
-		index('catalog_owners_user').on(table.userId)
+		index('catalog_owners_user').on(table.userId),
+		index('catalog_owners_words').using('gin', wordsIn(table.username))
 	]
 );
 

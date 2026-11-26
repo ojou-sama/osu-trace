@@ -11,13 +11,15 @@
 		disabled = false,
 		loadingMore = false,
 		onmove,
-		onmore
+		onmore,
+		onexact
 	}: {
 		view: PageView;
 		disabled?: boolean;
 		loadingMore?: boolean;
 		onmove: (key: PageKey) => void;
 		onmore: () => void;
+		onexact: (exact: boolean) => void;
 	} = $props();
 
 	setNav({
@@ -36,7 +38,7 @@
 		view.type === 'beatmapset'
 			? 'Right-click a word to add it to the search'
 			: view.type === 'search'
-				? searchLabel(view.field, view.query)
+				? searchLabel(view)
 				: 'Search'
 	);
 
@@ -46,8 +48,11 @@
 		if (!word || disabled) return;
 
 		event.preventDefault();
-		if (!words.includes(word)) setWords([...words, word]);
+		if (words.includes(word)) removeWord(word);
+		else setWords([...words, word]);
 	}
+
+	const removeWord = (word: string) => setWords(words.filter((other) => other !== word));
 </script>
 
 <article class="viewer" oncontextmenu={pickWord}>
@@ -55,7 +60,7 @@
 		{words}
 		{placeholder}
 		{disabled}
-		onremove={(word) => setWords(words.filter((other) => other !== word))}
+		onremove={removeWord}
 		onsearch={() => onmove(searchKey('words', words.join(' ')))}
 	/>
 
@@ -64,7 +69,7 @@
 	{:else if view.type === 'user'}
 		<UserPage {view} />
 	{:else}
-		<SearchPage {view} {loadingMore} {onmore} />
+		<SearchPage {view} {loadingMore} {onmore} {onexact} />
 	{/if}
 </article>
 

@@ -4,6 +4,7 @@ import { currentPage } from '#lib/shared/engine.ts';
 import {
 	beatmapsetKey,
 	labelOf,
+	mapperOf,
 	type BeatmapsetCard,
 	type PageKey,
 	type PageView
@@ -82,7 +83,7 @@ export class Room {
 					endName: chosenName(this.settings.endId),
 					chat: this.chat
 				},
-				nameOf
+				(key) => ({ label: nameOf(key), mapper: mapperOf(this.views.get(key)) })
 			)
 		});
 	}

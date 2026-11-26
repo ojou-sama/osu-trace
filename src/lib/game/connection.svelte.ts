@@ -120,6 +120,8 @@ export class GameConnection {
 		this.send({ t: 'more' });
 	};
 
+	setExact = (exact: boolean) => this.send({ t: 'exact', exact });
+
 	/** Leaves the room for good. */
 	leave() {
 		if (this.connected) this.send({ t: 'leave' });
