@@ -147,6 +147,7 @@ export async function loadMore(room: Room, player: Player) {
 	}
 
 	room.sendPage(player);
+	room.broadcastState();
 }
 
 /** The exact match toggle on a search page. Not a move. */

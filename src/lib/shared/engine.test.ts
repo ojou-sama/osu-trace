@@ -199,6 +199,7 @@ describe('addResults', () => {
 
 		expect(currentPage(progress).extra).toEqual({ results: [card(2)], cursor: '3' });
 		expect([...progress.allowed]).toEqual(['b:2']);
-		expect(moveCount(progress)).toBe(0); // loading more is not a move
+		expect(moveCount(progress)).toBe(1); // loading more costs a move
+		expect(progress.stack).toHaveLength(1); // but is not a page to go back to
 	});
 });

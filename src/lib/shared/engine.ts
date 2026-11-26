@@ -115,9 +115,10 @@ export function arrive(
 	if (key === beatmapsetKey(endId)) progress.finishedAt = now;
 }
 
-/** "Load more". Not a move. */
+/** "Load more". Counts as a move, and records the search page again in the path. */
 export function addResults(progress: PlayerProgress, base: SearchView, next: SearchPage): void {
 	const page = currentPage(progress);
+	progress.path.push(page.key);
 	const loaded = page.extra?.results ?? [];
 	const seen = new Set([...base.results, ...loaded].map((card) => card.key));
 	const fresh = next.results.filter((card) => !seen.has(card.key));

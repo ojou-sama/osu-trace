@@ -41,7 +41,7 @@
 {#if view.cursor}
 	<p>
 		<button type="button" onclick={onmore} disabled={nav.disabled || loadingMore}>
-			{loadingMore ? 'Loading...' : 'Load more'}
+			{loadingMore ? 'Loading...' : 'Load more (1 move)'}
 		</button>
 	</p>
 {/if}
