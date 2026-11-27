@@ -29,6 +29,12 @@
 		move: (key) => onmove(key)
 	});
 
+	// A new page starts at the top. "Load more" keeps the key, so it stays put.
+	const key = $derived(view.key);
+	$effect(() => {
+		if (key) window.scrollTo(0, 0);
+	});
+
 	/** Words picked for the search, and the page they came from. */
 	let picked = $state<{ page: PageKey; words: string[] }>({ page: '', words: [] });
 	const words = $derived(picked.page === view.key ? picked.words : []);
