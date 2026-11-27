@@ -7,5 +7,5 @@ import type { RequestHandler } from './$types';
 export const POST: RequestHandler = async ({ request }) => {
 	requireGameSecret(request);
 	const game = (await request.json()) as FinishedGame;
-	return json({ gameId: await saveGame(game) });
+	return json(await saveGame(game));
 };

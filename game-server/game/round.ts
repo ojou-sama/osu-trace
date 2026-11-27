@@ -117,6 +117,7 @@ async function beginRound(room: Room, plan: RoundMaps[], index: number) {
 		const left = !player.connections.size && !player.leaveTimer;
 		if (left && room.kind === 'lobby') room.players.delete(player.id);
 		player.progress = null;
+		player.pathId = null;
 	}
 	room.phase = 'playing';
 
@@ -249,7 +250,8 @@ async function endRound(room: Room) {
 	const chat = room.roundChat;
 	room.roundChat = [];
 	if (players.length > 0) {
-		await app.finishRound({
+		const { startedAt } = room;
+		const saved = await app.finishRound({
 			kind: room.kind,
 			startId: Number(room.start.id),
 			endId: room.endId,
@@ -258,6 +260,13 @@ async function endRound(room: Room) {
 			players,
 			chat
 		});
+		// Unless another round has begun meanwhile, players can now favorite their paths.
+		if (saved && room.phase === 'ended' && room.startedAt === startedAt) {
+			for (const player of room.players.values()) {
+				player.pathId = saved.pathIds[player.id] ?? null;
+			}
+			room.broadcastState();
+		}
 	}
 
 	// A daily is over after one round.

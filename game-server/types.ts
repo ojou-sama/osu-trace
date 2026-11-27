@@ -10,6 +10,8 @@ export type Player = {
 	connections: Set<WebSocket>;
 	progress: PlayerProgress | null;
 	ready: boolean;
+	/** Id of the saved path of the round just played. */
+	pathId: number | null;
 	/** True while a move is loading. */
 	busy: boolean;
 	/** Set while the player is away and may still come back. */

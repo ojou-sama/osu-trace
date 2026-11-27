@@ -1,7 +1,13 @@
 // Calls to SvelteKit's /api/internal/*.
 import { moveCount, finishTime, type PlayerProgress } from '#lib/shared/engine.ts';
 import type { PageKey, PageView, SearchPage } from '#lib/shared/pages.ts';
-import type { ChatMessage, FinishedGame, RoomKind, Ruleset } from '#lib/shared/protocol.ts';
+import type {
+	ChatMessage,
+	FinishedGame,
+	RoomKind,
+	Ruleset,
+	SavedGame
+} from '#lib/shared/protocol.ts';
 import { config } from './config.ts';
 import { UserFacingError, type Player } from './types.ts';
 
@@ -58,7 +64,7 @@ export const app = {
 	},
 
 	/** Saves a finished round. A failure is only logged. */
-	async finishRound(round: FinishedRound): Promise<void> {
+	async finishRound(round: FinishedRound): Promise<SavedGame | null> {
 		const game: FinishedGame = {
 			kind: round.kind,
 			startId: round.startId,
@@ -82,6 +88,8 @@ export const app = {
 			body: JSON.stringify(game)
 		}).catch(() => null);
 
-		if (!res?.ok) console.error('Could not persist game', res?.status);
+		if (res?.ok) return res.json();
+		console.error('Could not persist game', res?.status);
+		return null;
 	}
 };

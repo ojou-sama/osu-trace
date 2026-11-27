@@ -37,7 +37,8 @@ export function buildRoomState(
 		path:
 			revealPaths && player.progress
 				? player.progress.path.map((key) => ({ key, ...describe(key) }))
-				: null
+				: null,
+		pathId: revealPaths ? player.pathId : null
 	}));
 
 	return {

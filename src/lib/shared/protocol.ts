@@ -43,9 +43,9 @@ export type PlayerState = {
 	ready: boolean;
 	moves: number;
 	timeMs: number | null;
-	/** Set once the round has ended. */
-	/** `mapper` is set for beatmapsets. */
-	path: { key: PageKey; label: string; mapper: string | null }[] | null;
+	path: PathStep[] | null;
+	/** The saved path, once the round has been stored. */
+	pathId: number | null;
 };
 
 export type ChatMessage = {
@@ -118,6 +118,15 @@ export type FinishedGame = {
 	}[];
 	chat: { osuId: number; text: string; at: number }[];
 };
+
+export type SavedGame = {
+	gameId: number;
+	/** Each player's saved path, by osu! user ID. */
+	pathIds: Record<number, number>;
+};
+
+/** A page on a path. `mapper` is set for beatmapsets. */
+export type PathStep = { key: PageKey; label: string; mapper: string | null };
 
 export type ServerMessage =
 	| { t: 'state'; room: RoomState }

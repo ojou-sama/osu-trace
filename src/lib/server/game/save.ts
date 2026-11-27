@@ -1,10 +1,10 @@
 import { db } from '#lib/server/db/index.ts';
 import { dailyAttempts, games, lobbyChat, paths } from '#lib/server/db/schema.ts';
 import { upsertUser } from '#lib/server/auth/users.ts';
-import type { FinishedGame } from '#lib/shared/protocol.ts';
+import type { FinishedGame, SavedGame } from '#lib/shared/protocol.ts';
 
-/** Stores a game, every player's path and the chat. Returns the game's id. */
-export async function saveGame(game: FinishedGame): Promise<number> {
+/** Stores a game, every player's path and the chat. */
+export async function saveGame(game: FinishedGame): Promise<SavedGame> {
 	const userIds = new Map<number, number>();
 	for (const { osuId, username, avatarUrl } of game.players) {
 		userIds.set(osuId, await upsertUser({ id: osuId, username, avatarUrl }));
@@ -24,17 +24,26 @@ export async function saveGame(game: FinishedGame): Promise<number> {
 			})
 			.returning({ id: games.id });
 
+		const pathIds: SavedGame['pathIds'] = {};
 		if (game.players.length) {
-			await tx.insert(paths).values(
-				game.players.map((player) => ({
-					gameId,
-					userId: userIds.get(player.osuId)!,
-					moveCount: player.moves,
-					durationMs: player.durationMs,
-					isValid: player.finished,
-					pathData: player.path
-				}))
-			);
+			const saved = await tx
+				.insert(paths)
+				.values(
+					game.players.map((player) => ({
+						gameId,
+						userId: userIds.get(player.osuId)!,
+						moveCount: player.moves,
+						durationMs: player.durationMs,
+						isValid: player.finished,
+						pathData: player.path
+					}))
+				)
+				.returning({ id: paths.id, userId: paths.userId });
+
+			for (const { osuId } of game.players) {
+				const row = saved.find((path) => path.userId === userIds.get(osuId));
+				if (row) pathIds[osuId] = row.id;
+			}
 		}
 
 		const chatRows = game.chat
@@ -61,6 +70,6 @@ export async function saveGame(game: FinishedGame): Promise<number> {
 				.onConflictDoNothing();
 		}
 
-		return gameId;
+		return { gameId, pathIds };
 	});
 }

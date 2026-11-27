@@ -75,6 +75,7 @@ function addPlayer(room: Room, user: WsTokenPayload): Player {
 		connections: new Set(),
 		progress: null,
 		ready: false,
+		pathId: null,
 		busy: false,
 		leaveTimer: null,
 		chatTimes: []

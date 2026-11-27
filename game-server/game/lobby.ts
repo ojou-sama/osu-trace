@@ -77,6 +77,7 @@ export function returnToLobby(room: Room, player: Player) {
 	for (const p of room.players.values()) {
 		p.progress = null;
 		p.ready = false;
+		p.pathId = null;
 		// Players who left during the round are no longer in the room.
 		if (!p.connections.size && !p.leaveTimer) room.players.delete(p.id);
 	}

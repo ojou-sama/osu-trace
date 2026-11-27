@@ -1,8 +1,8 @@
 <script lang="ts">
 	import type { GameConnection } from '#lib/game/connection.svelte.ts';
 	import { formatTime } from '#lib/game/format.ts';
-	import { parseKey, type PageKey } from '#lib/shared/pages.ts';
 	import type { PlayerState, RoomKind, RoomState } from '#lib/shared/protocol.ts';
+	import PathView from '../paths/PathView.svelte';
 
 	let {
 		conn,
@@ -19,13 +19,6 @@
 		kind: RoomKind;
 		puzzleDate: string | null;
 	} = $props();
-
-	function osuUrl(key: PageKey): string | null {
-		const page = parseKey(key);
-		if (page?.type === 'beatmapset') return `https://osu.ppy.sh/beatmapsets/${page.id}`;
-		if (page?.type === 'user') return `https://osu.ppy.sh/users/${page.id}`;
-		return null;
-	}
 
 	const shareText = $derived(
 		`osu-trace daily ${puzzleDate}: ${me?.status === 'finished' ? `${me.moves} moves` : 'gave up'}`
@@ -76,22 +69,7 @@
 				? `${player.moves} moves, ${formatTime(player.timeMs)}`
 				: 'did not finish'}
 			{#if player.path}
-				<details>
-					<summary>Path ({player.path.length - 1} moves)</summary>
-					<ol>
-						{#each player.path as { key, label, mapper }, i (`${i}-${key}`)}
-							{@const href = osuUrl(key)}
-							<li>
-								{#if href}
-									<a {href} target="_blank" rel="noreferrer">{label}</a>
-								{:else}
-									{label}
-								{/if}
-								{#if mapper}({mapper}){/if}
-							</li>
-						{/each}
-					</ol>
-				</details>
+				<PathView steps={player.path} favoriteId={player.id === me?.id ? player.pathId : null} />
 			{/if}
 		</li>
 	{/each}
