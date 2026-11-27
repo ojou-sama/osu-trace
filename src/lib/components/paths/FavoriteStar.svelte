@@ -17,6 +17,11 @@
 		if (res?.ok) favorite = ((await res.json()) as { favorite: boolean }).favorite;
 	}
 
+	function toggle() {
+		if (favorite && !confirm('Are you sure you want to unfavorite this?')) return;
+		void request(favorite ? 'DELETE' : 'PUT');
+	}
+
 	onMount(() => {
 		if (initial === undefined) void request('GET');
 	});
@@ -28,7 +33,7 @@
 	aria-label="Favorite this path"
 	title={favorite ? 'Remove from favorites' : 'Add to favorites'}
 	disabled={favorite === null}
-	onclick={() => request(favorite ? 'DELETE' : 'PUT')}
+	onclick={toggle}
 >
 	{favorite ? '\u2605' : '\u2606'}
 </button>
