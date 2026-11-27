@@ -70,7 +70,7 @@ const view: BeatmapsetView = {
 describe('wordsOf', () => {
 	it('splits on anything that is not a letter or number', () => {
 		expect(wordsOf('The Big Black (Cut Ver.)')).toEqual(['the', 'big', 'black', 'cut', 'ver']);
-		expect(wordsOnPage(view)).toEqual(['artist', 'title', 'source', 'tag', 'host']);
+		expect(wordsOnPage(view)).toEqual(['artist', 'title', 'source', 'tag', 'host', 'easy', 'collab']);
 	});
 });
 
@@ -81,6 +81,8 @@ describe('linksOf', () => {
 			's:source:x',
 			's:tag:x',
 			's:title:x',
+			's:words:collab',
+			's:words:easy',
 			'u:10',
 			'u:11',
 			'u:12'

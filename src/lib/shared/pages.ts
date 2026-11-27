@@ -109,6 +109,10 @@ export type SearchPage = { results: BeatmapsetCard[]; cursor: string | null };
 
 export type PageView = BeatmapsetView | UserView | SearchView;
 
+/** A search for a difficulty's name, or null if it has no letters or numbers to search. */
+export const difficultyKey = (version: string): PageKey | null =>
+	wordsOf(version).length ? searchKey('words', version) : null;
+
 /** The set and its mapper. */
 export const cardLinks = (card: BeatmapsetCard): PageKey[] => [card.key, card.mapperKey];
 
@@ -123,6 +127,8 @@ export function linksOf(view: PageView): PageKey[] {
 		if (view.source) keys.add(view.source.key);
 		for (const tag of view.tags) keys.add(tag.key);
 		for (const diff of view.difficulties) {
+			const search = difficultyKey(diff.version);
+			if (search) keys.add(search);
 			for (const mapper of diff.mappers) keys.add(mapper.key);
 		}
 	} else {
@@ -142,7 +148,8 @@ export const wordsOf = (text: string): string[] =>
 export function wordsOnPage(view: PageView): string[] {
 	if (view.type !== 'beatmapset') return [];
 	const links = [view.artist, view.title, ...(view.source ? [view.source] : []), ...view.tags];
-	return [...links.map((link) => link.label), view.mapper.name].flatMap(wordsOf);
+	const versions = view.difficulties.map((diff) => diff.version);
+	return [...links.map((link) => link.label), view.mapper.name, ...versions].flatMap(wordsOf);
 }
 
 export const searchLabel = ({

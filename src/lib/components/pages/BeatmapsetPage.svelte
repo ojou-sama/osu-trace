@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { BeatmapsetView } from '#lib/shared/pages.ts';
+	import { difficultyKey, type BeatmapsetView } from '#lib/shared/pages.ts';
 	import PageLink from './PageLink.svelte';
 
 	let { view }: { view: BeatmapsetView } = $props();
@@ -47,8 +47,16 @@
 <h3>Difficulties</h3>
 <ul class="plain">
 	{#each view.difficulties as diff (diff.id)}
+		{@const search = difficultyKey(diff.version)}
 		<li class="row">
-			<span>{diff.version} ({diff.stars.toFixed(2)}*)</span>
+			<span>
+				{#if search}
+					<PageLink key={search} label={diff.version} pickable />
+				{:else}
+					{diff.version}
+				{/if}
+				({diff.stars.toFixed(2)}*)
+			</span>
 			{#each diff.mappers as mapper (mapper.id)}
 				<img class="avatar" src={mapper.avatarUrl} alt="" width="20" height="20" />
 				<PageLink key={mapper.key} label={mapper.name} />
