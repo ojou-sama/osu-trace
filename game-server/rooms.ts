@@ -39,8 +39,16 @@ export function publicLobbies(): LobbyInfo[] {
 		.filter((room) => room.kind === 'lobby' && room.settings.visibility === 'public')
 		.map((room) => ({
 			roomId: room.id,
-			hostName: room.players.get(room.hostId!)?.username ?? '?',
-			players: room.players.size,
+			players: [...room.players.values()]
+				// Not those who left during a round.
+				.filter((player) => player.connections.size || player.leaveTimer)
+				.map(({ id, username, avatarUrl }) => ({
+					id,
+					username,
+					avatarUrl,
+					isHost: id === room.hostId
+				}))
+				.sort((a, b) => Number(b.isHost) - Number(a.isHost)),
 			phase: room.phase,
 			visibility: room.settings.visibility,
 			rounds: room.settings.rounds.length

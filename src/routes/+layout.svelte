@@ -16,7 +16,6 @@
 		<nav class="site-nav" aria-label="Main">
 			<a href="/">Home</a>
 			<a href="/daily">Daily</a>
-			<a href="/games">Games</a>
 		</nav>
 
 		<AuthNav currentUser={data.currentUser} />

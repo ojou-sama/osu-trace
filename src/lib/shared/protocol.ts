@@ -75,10 +75,12 @@ export type RoomState = {
 	endsInMs: number | null;
 };
 
+export type LobbyPlayer = { id: number; username: string; avatarUrl: string; isHost: boolean };
+
 export type LobbyInfo = {
 	roomId: string;
-	hostName: string;
-	players: number;
+	/** The host first. */
+	players: LobbyPlayer[];
 	phase: Phase;
 	visibility: LobbySettings['visibility'];
 	rounds: number;
@@ -148,7 +150,7 @@ export const MAX_MOVES = 99;
 export const MAX_CHAT_LENGTH = 200;
 export const CHAT_HISTORY = 100;
 export const DEFAULT_SETTINGS: LobbySettings = {
-	visibility: 'private',
+	visibility: 'public',
 	rounds: [{ startId: null, endId: null }],
 	scoring: 'clicks',
 	rulesets: ['osu']
