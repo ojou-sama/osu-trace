@@ -14,6 +14,8 @@ export async function join(roomId: string, user: WsTokenPayload, ws: WebSocket) 
 		ws.close();
 	};
 
+	if (room.kicked.has(user.id)) return refuse('kicked', 'You were kicked from this lobby');
+
 	const existing = room.players.get(user.id);
 	if (!existing) {
 		if (room.kind === 'daily' && room.id !== `daily-${user.id}`) {
@@ -67,6 +69,32 @@ export async function leave(room: Room, player: Player, ws: WebSocket) {
 	if (player.leaveTimer) clearTimeout(player.leaveTimer);
 	player.leaveTimer = null;
 	await drop(room, player);
+}
+
+/** The host removes a player, along with their part in the current round. */
+export async function kick(room: Room, host: Player, userId: number) {
+	room.requireHost(host);
+	const target = room.players.get(userId);
+	if (room.kind !== 'lobby' || !target || target === host) return;
+
+	room.kicked.add(userId);
+	if (target.leaveTimer) clearTimeout(target.leaveTimer);
+	target.leaveTimer = null;
+	for (const ws of target.connections) {
+		room.sendError(ws, 'kicked', 'You were kicked from this lobby');
+		ws.close();
+	}
+	target.connections.clear();
+	room.players.delete(userId);
+	releaseUser(userId, room.id);
+	for (const player of room.players.values()) {
+		if (player.watching === userId) player.watching = null;
+	}
+
+	room.broadcastState();
+	// The round, or the wait for the next one, may have been waiting on them.
+	await round.endIfAllDone(room);
+	await round.maybeNextRound(room);
 }
 
 function addPlayer(room: Room, user: WsTokenPayload): Player {

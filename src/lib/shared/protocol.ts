@@ -101,7 +101,9 @@ export type ClientMessage =
 	| { t: 'leave' }
 	/** Watch another player's pages. Null stops. */
 	| { t: 'spectate'; userId: number | null }
-	| { t: 'transfer'; userId: number };
+	| { t: 'transfer'; userId: number }
+	/** Host only. The player cannot rejoin the lobby. */
+	| { t: 'kick'; userId: number };
 
 /** What the game server saves when a round ends. */
 export type FinishedGame = {

@@ -30,6 +30,8 @@ export class Room {
 	settings: LobbySettings = { ...DEFAULT_SETTINGS };
 	/** In join order. */
 	players = new Map<number, Player>();
+	/** Users the host removed, who cannot rejoin. */
+	kicked = new Set<number>();
 	/** Every round of the running game. */
 	plan: RoundMaps[] = [];
 	roundIndex = 0;

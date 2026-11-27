@@ -16,6 +16,11 @@
 				(p) => p.id === userId && (p.status === 'finished' || p.status === 'gaveup')
 			)
 	);
+
+	function kick(player: { id: number; username: string }) {
+		if (!confirm(`Kick ${player.username}? They will not be able to rejoin this lobby.`)) return;
+		conn.send({ t: 'kick', userId: player.id });
+	}
 </script>
 
 <h3>Players ({room.players.length})</h3>
@@ -43,6 +48,7 @@
 				<button type="button" onclick={() => conn.send({ t: 'transfer', userId: player.id })}>
 					Make host
 				</button>
+				<button type="button" onclick={() => kick(player)}>Kick</button>
 			{/if}
 		</li>
 	{/each}

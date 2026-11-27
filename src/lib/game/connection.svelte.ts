@@ -18,7 +18,8 @@ const FATAL_CODES = new Set([
 	'unauthorized',
 	'room_full',
 	'forbidden',
-	'bad_room'
+	'bad_room',
+	'kicked'
 ]);
 
 /** Asked for on every connect, since tokens expire. Throwing makes the socket try again. */
@@ -79,7 +80,8 @@ export class GameConnection {
 
 		if (message.t === 'state') {
 			this.room = message.room;
-			if (message.room.phase !== 'playing') this.#clearWatched();
+			const watchedGone = !message.room.players.some((p) => p.id === this.watchingId);
+			if (message.room.phase !== 'playing' || watchedGone) this.#clearWatched();
 			const { endsInMs } = message.room;
 			this.roundEndsAt = endsInMs === null ? null : Date.now() + endsInMs;
 			if (message.room.phase === 'lobby') {

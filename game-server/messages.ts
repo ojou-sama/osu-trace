@@ -33,6 +33,8 @@ async function dispatch(room: Room, player: Player, ws: WebSocket, message: Clie
 			return lobby.configure(room, player, message.settings);
 		case 'transfer':
 			return lobby.transferHost(room, player, message.userId);
+		case 'kick':
+			return presence.kick(room, player, message.userId);
 		case 'chat':
 			return lobby.chat(room, player, message.text);
 		case 'lobby':
