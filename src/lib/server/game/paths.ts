@@ -1,13 +1,35 @@
-import { and, desc, eq, inArray, isNotNull, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, isNotNull, not, sql, type SQL } from 'drizzle-orm';
 import { describeKeys } from '#lib/server/catalog/describe.ts';
 import { db } from '#lib/server/db/index.ts';
 import { games, paths, users } from '#lib/server/db/schema.ts';
 import { beatmapsetKey, type PageKey } from '#lib/shared/pages.ts';
 
-const MAX_LISTED = 50;
+const MAX_FAVORITES = 50;
+const MAX_RECENT = 20;
 
-/** A player's favorite paths, newest favorite first. */
-export async function listFavorites(osuId: number) {
+/** Paths of dailies played today (UTC), which would give away the route. */
+const todaysDaily = and(
+	eq(games.mode, 'daily'),
+	gte(games.createdAt, sql`date_trunc('day', now(), 'UTC')`)
+)!;
+
+/** A player's favorite paths, newest favorite first. Others do not see today's daily. */
+export const listFavorites = (osuId: number, isOwn: boolean) =>
+	listPaths(
+		and(eq(users.osuId, osuId), isNotNull(paths.favoritedAt), isOwn ? undefined : not(todaysDaily))!,
+		desc(paths.favoritedAt),
+		MAX_FAVORITES
+	);
+
+/** A player's latest rounds. Others do not see today's daily. */
+export const listRecent = (osuId: number, isOwn: boolean) =>
+	listPaths(
+		and(eq(users.osuId, osuId), isOwn ? undefined : not(todaysDaily))!,
+		desc(paths.id),
+		MAX_RECENT
+	);
+
+async function listPaths(where: SQL, order: SQL, limit: number) {
 	const rows = await db
 		.select({
 			id: paths.id,
@@ -18,14 +40,15 @@ export async function listFavorites(osuId: number) {
 			durationMs: paths.durationMs,
 			finished: paths.isValid,
 			data: paths.pathData,
-			playedAt: paths.createdAt
+			playedAt: paths.createdAt,
+			favoritedAt: paths.favoritedAt
 		})
 		.from(paths)
 		.innerJoin(users, eq(users.id, paths.userId))
 		.innerJoin(games, eq(games.id, paths.gameId))
-		.where(and(eq(users.osuId, osuId), isNotNull(paths.favoritedAt)))
-		.orderBy(desc(paths.favoritedAt))
-		.limit(MAX_LISTED);
+		.where(where)
+		.orderBy(order)
+		.limit(limit);
 
 	const describe = await describeKeys(
 		rows.flatMap((row) => [
@@ -35,8 +58,9 @@ export async function listFavorites(osuId: number) {
 		])
 	);
 
-	return rows.map(({ data, startId, endId, playedAt, ...row }) => ({
+	return rows.map(({ data, startId, endId, playedAt, favoritedAt, ...row }) => ({
 		...row,
+		favorited: favoritedAt !== null,
 		date: playedAt.toISOString().slice(0, 10),
 		start: describe(beatmapsetKey(startId)),
 		end: describe(beatmapsetKey(endId)),
@@ -44,7 +68,7 @@ export async function listFavorites(osuId: number) {
 	}));
 }
 
-export type FavoritePath = Awaited<ReturnType<typeof listFavorites>>[number];
+export type ListedPath = Awaited<ReturnType<typeof listPaths>>[number];
 
 /** The path, only if it belongs to this player. */
 const ownPath = (pathId: number, osuId: number) =>

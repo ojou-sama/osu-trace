@@ -1,9 +1,8 @@
 // Deletes old lobby games, chat and paths. Daily games and favorite paths are kept.
 import { and, eq, inArray, isNull, lt, notExists, sql } from 'drizzle-orm';
 import { games, lobbyChat, paths } from '#lib/server/db/schema.ts';
+import { RETENTION_DAYS } from '#lib/shared/retention.ts';
 import { db } from './db.ts';
-
-const RETENTION_DAYS = 30;
 
 export async function deleteOldGames() {
 	const cutoff = sql`now() - make_interval(days => ${RETENTION_DAYS})`;
