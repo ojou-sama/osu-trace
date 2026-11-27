@@ -47,8 +47,8 @@
 		width: 100%;
 		height: 56px;
 		object-fit: cover;
-		border: 1px solid #ccc;
-		color: #777;
+		border: 1px solid var(--border);
+		color: var(--muted);
 	}
 	input {
 		width: 100%;

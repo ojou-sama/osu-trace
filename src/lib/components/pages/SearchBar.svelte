@@ -39,10 +39,10 @@
 	.box {
 		flex: 1;
 		min-height: 2.25rem;
-		border: 1px solid #ccc;
+		border: 1px solid var(--border);
 		padding: 0.25rem 0.5rem;
 	}
 	.empty {
-		color: #777;
+		color: var(--muted);
 	}
 </style>

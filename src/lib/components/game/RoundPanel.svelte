@@ -74,7 +74,7 @@
 		top: 0;
 		z-index: 1;
 		/* The page's background, so content does not show through. */
-		background: #f6f6f6;
+		background: var(--bg);
 		padding-top: 0.5rem;
 	}
 	.top p {

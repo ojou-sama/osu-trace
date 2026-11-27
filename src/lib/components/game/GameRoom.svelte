@@ -2,6 +2,8 @@
 	import { onDestroy } from 'svelte';
 	import { GameConnection } from '#lib/game/connection.svelte.ts';
 	import type { RoomKind } from '#lib/shared/protocol.ts';
+	import Columns from '../layout/Columns.svelte';
+	import Panel from '../layout/Panel.svelte';
 	import Chat from './Chat.svelte';
 	import LobbyPanel from './LobbyPanel.svelte';
 	import PlayerList from './PlayerList.svelte';
@@ -49,43 +51,21 @@
 		<p role="alert">{conn.error.message}</p>
 	{/if}
 
-	<div class="layout">
-		<section class="main">
-			{#if room.phase === 'lobby'}
-				<LobbyPanel {conn} {room} {me} {isHost} {kind} />
-			{:else if room.phase === 'playing'}
-				<RoundPanel {conn} {room} {me} {isHost} {kind} />
-			{:else}
-				<ResultsPanel {conn} {room} {me} {isHost} {kind} {puzzleDate} />
-			{/if}
-		</section>
-
-		{#if kind === 'lobby'}
-			<aside class="side">
-				<PlayerList {conn} {room} {userId} {isHost} />
-				<Chat {conn} {room} />
-			</aside>
+	{#snippet main()}
+		{#if room.phase === 'lobby'}
+			<LobbyPanel {conn} {room} {me} {isHost} {kind} />
+		{:else if room.phase === 'playing'}
+			<RoundPanel {conn} {room} {me} {isHost} {kind} />
+		{:else}
+			<ResultsPanel {conn} {room} {me} {isHost} {kind} {puzzleDate} />
 		{/if}
-	</div>
-{/if}
+	{/snippet}
+	{#snippet side()}
+		<Panel>
+			<PlayerList {conn} {room} {userId} {isHost} />
+			<Chat {conn} {room} />
+		</Panel>
+	{/snippet}
 
-<style>
-	.layout {
-		display: flex;
-		gap: 1rem;
-		align-items: flex-start;
-	}
-	.main {
-		flex: 1;
-		min-width: 0;
-	}
-	.side {
-		position: sticky;
-		top: 0.5rem;
-		max-height: calc(100vh - 1rem);
-		overflow-y: auto;
-		width: 18rem;
-		border: 1px solid #ccc;
-		padding: 0.75rem;
-	}
-</style>
+	<Columns {main} side={kind === 'lobby' ? side : undefined} stickySide />
+{/if}

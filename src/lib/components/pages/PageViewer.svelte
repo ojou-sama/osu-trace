@@ -77,7 +77,7 @@
 
 <style>
 	.viewer {
-		border: 1px solid #ccc;
+		border: 1px solid var(--border);
 		padding: 1rem;
 	}
 </style>

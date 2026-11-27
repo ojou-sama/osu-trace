@@ -1,4 +1,10 @@
 :root {
+	--bg: #f6f6f6;
+	--surface: #fff;
+	--border: #ccc;
+	--muted: #777;
+	--gap: 1rem;
+
 	font-family:
 		system-ui,
 		-apple-system,
@@ -7,7 +13,7 @@
 		Arial,
 		sans-serif;
 	color: #111;
-	background: #f6f6f6;
+	background: var(--bg);
 }
 
 * {
