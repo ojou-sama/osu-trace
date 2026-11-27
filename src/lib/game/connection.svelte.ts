@@ -44,6 +44,9 @@ export class GameConnection {
 	error = $state<GameError | null>(null);
 	fatal = $state<GameError | null>(null);
 	connected = $state(false);
+	/** The player being spectated, and their page once it has arrived. */
+	watchingId = $state<number | null>(null);
+	watched = $state<{ view: PageView; moves: number } | null>(null);
 
 	#socket: ReconnectingWebSocket;
 	/** Visited pages, so Back shows at once. Entries can be missing after a reconnect. */
@@ -56,7 +59,10 @@ export class GameConnection {
 			return `${address}?token=${encodeURIComponent(token)}`;
 		});
 
-		this.#socket.addEventListener('open', () => (this.connected = true));
+		this.#socket.addEventListener('open', () => {
+			this.connected = true;
+			if (this.watchingId !== null) this.send({ t: 'spectate', userId: this.watchingId });
+		});
 		this.#socket.addEventListener('close', () => (this.connected = false));
 		this.#socket.addEventListener('message', (event) => this.#onMessage(event.data));
 	}
@@ -73,6 +79,7 @@ export class GameConnection {
 
 		if (message.t === 'state') {
 			this.room = message.room;
+			if (message.room.phase !== 'playing') this.#clearWatched();
 			const { endsInMs } = message.room;
 			this.roundEndsAt = endsInMs === null ? null : Date.now() + endsInMs;
 			if (message.room.phase === 'lobby') {
@@ -91,6 +98,11 @@ export class GameConnection {
 			this.roundStartedAt = Date.now() - message.elapsedMs;
 			this.path = message.path;
 			this.error = null;
+		} else if (message.t === 'spectate') {
+			// Ignores a page still on its way from someone no longer watched.
+			if (message.userId === this.watchingId) {
+				this.watched = { view: message.view, moves: message.moves };
+			}
 		} else if (message.t === 'chat') {
 			if (this.room) this.room.chat = [...this.room.chat, message.message].slice(-CHAT_HISTORY);
 		} else if (message.t === 'error') {
@@ -125,6 +137,17 @@ export class GameConnection {
 	};
 
 	setExact = (exact: boolean) => this.send({ t: 'exact', exact });
+
+	spectate = (userId: number | null) => {
+		this.#clearWatched();
+		this.watchingId = userId;
+		this.send({ t: 'spectate', userId });
+	};
+
+	#clearWatched() {
+		this.watchingId = null;
+		this.watched = null;
+	}
 
 	/** Leaves the room for good. */
 	leave() {

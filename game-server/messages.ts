@@ -3,6 +3,7 @@ import type { ClientMessage } from '#lib/shared/protocol.ts';
 import * as lobby from './game/lobby.ts';
 import * as presence from './game/presence.ts';
 import * as round from './game/round.ts';
+import { spectate } from './game/spectate.ts';
 import type { Room } from './room.ts';
 import { findRoom } from './rooms.ts';
 import type { Player } from './types.ts';
@@ -36,6 +37,8 @@ async function dispatch(room: Room, player: Player, ws: WebSocket, message: Clie
 			return lobby.chat(room, player, message.text);
 		case 'lobby':
 			return lobby.returnToLobby(room, player);
+		case 'spectate':
+			return spectate(room, player, message.userId);
 		case 'ready':
 			return lobby.setReady(room, player, message.ready);
 		case 'start':

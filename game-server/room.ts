@@ -119,7 +119,23 @@ export class Room {
 	sendPage(player: Player) {
 		if (this.phase === 'lobby' || !player.progress) return;
 		const base = this.views.get(currentPage(player.progress).key);
-		if (base) this.send(player, buildPageMessage(player.progress, base));
+		if (!base) return;
+
+		this.send(player, buildPageMessage(player.progress, base));
+		for (const watcher of this.players.values()) {
+			if (watcher.watching === player.id) this.sendWatched(watcher);
+		}
+	}
+
+	/** The page of the player being spectated. */
+	sendWatched(watcher: Player) {
+		const target = watcher.watching === null ? null : this.players.get(watcher.watching);
+		if (!target?.progress) return;
+		const base = this.views.get(currentPage(target.progress).key);
+		if (!base) return;
+
+		const { view, moves } = buildPageMessage(target.progress, base);
+		this.send(watcher, { t: 'spectate', userId: target.id, view, moves });
 	}
 
 	sendError(ws: WebSocket, code: string, message: string) {

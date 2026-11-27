@@ -48,7 +48,10 @@ export function buildRoomState(
 }
 
 /** The current page, including results added with "Load more". */
-export function buildPageMessage(progress: PlayerProgress, base: PageView): ServerMessage {
+export function buildPageMessage(
+	progress: PlayerProgress,
+	base: PageView
+): Extract<ServerMessage, { t: 'page' }> {
 	const extra = currentPage(progress).extra;
 	const view: PageView =
 		base.type === 'search' && extra

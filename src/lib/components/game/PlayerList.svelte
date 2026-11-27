@@ -8,6 +8,14 @@
 		userId,
 		isHost
 	}: { conn: GameConnection; room: RoomState; userId: number; isHost: boolean } = $props();
+
+	// Others can be watched once the viewer is done with the round.
+	const canSpectate = $derived(
+		room.phase === 'playing' &&
+			room.players.some(
+				(p) => p.id === userId && (p.status === 'finished' || p.status === 'gaveup')
+			)
+	);
 </script>
 
 <h3>Players ({room.players.length})</h3>
@@ -20,6 +28,16 @@
 			{#if player.ready}(ready){/if}
 			{#if room.phase !== 'lobby'}
 				- {player.moves} moves, {player.status}
+			{/if}
+			{#if canSpectate && player.id !== userId && player.status !== 'waiting'}
+				{@const watching = conn.watchingId === player.id}
+				<button
+					type="button"
+					aria-pressed={watching}
+					onclick={() => conn.spectate(watching ? null : player.id)}
+				>
+					{watching ? 'Stop spectating' : 'Spectate'}
+				</button>
 			{/if}
 			{#if isHost && player.id !== userId}
 				<button type="button" onclick={() => conn.send({ t: 'transfer', userId: player.id })}>

@@ -49,6 +49,8 @@ export async function join(roomId: string, user: WsTokenPayload, ws: WebSocket) 
 /** A closed tab. The player has a grace period to come back. */
 export function disconnect(room: Room, player: Player, ws: WebSocket) {
 	if (!player.connections.delete(ws) || player.connections.size > 0) return;
+	// The browser asks again when it reconnects.
+	player.watching = null;
 
 	player.leaveTimer = setTimeout(() => {
 		player.leaveTimer = null;
@@ -76,6 +78,7 @@ function addPlayer(room: Room, user: WsTokenPayload): Player {
 		progress: null,
 		ready: false,
 		pathId: null,
+		watching: null,
 		busy: false,
 		leaveTimer: null,
 		chatTimes: []

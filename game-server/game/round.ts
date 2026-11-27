@@ -118,6 +118,7 @@ async function beginRound(room: Room, plan: RoundMaps[], index: number) {
 		if (left && room.kind === 'lobby') room.players.delete(player.id);
 		player.progress = null;
 		player.pathId = null;
+		player.watching = null;
 	}
 	room.phase = 'playing';
 
@@ -238,6 +239,7 @@ async function endRound(room: Room) {
 
 	for (const player of room.players.values()) {
 		if (player.progress && !isDone(player.progress)) player.progress.gaveUp = true;
+		player.watching = null;
 	}
 	room.phase = 'ended';
 	room.stopCountdown();

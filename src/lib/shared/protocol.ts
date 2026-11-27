@@ -99,6 +99,8 @@ export type ClientMessage =
 	| { t: 'end' }
 	| { t: 'lobby' }
 	| { t: 'leave' }
+	/** Watch another player's pages. Null stops. */
+	| { t: 'spectate'; userId: number | null }
 	| { t: 'transfer'; userId: number };
 
 /** What the game server saves when a round ends. */
@@ -141,6 +143,8 @@ export type ServerMessage =
 			depth: number;
 	  }
 	| { t: 'chat'; message: ChatMessage }
+	/** The page the watched player is on. */
+	| { t: 'spectate'; userId: number; view: PageView; moves: number }
 	| { t: 'error'; code: string; message: string };
 
 /** How long the others have after the first player finishes. */

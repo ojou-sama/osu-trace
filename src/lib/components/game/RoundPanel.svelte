@@ -24,6 +24,9 @@
 	} = $props();
 
 	const done = $derived(me?.status === 'finished' || me?.status === 'gaveup');
+	const watchedName = $derived(
+		room.players.find((player) => player.id === conn.watchingId)?.username ?? '?'
+	);
 </script>
 
 <div class="top">
@@ -55,7 +58,26 @@
 	</p>
 {/if}
 
-{#if conn.view}
+{#if conn.watchingId !== null}
+	<p class="row">
+		<span>
+			Spectating <strong>{watchedName}</strong>
+			{#if conn.watched}({conn.watched.moves} moves){/if}
+		</span>
+		<button type="button" onclick={() => conn.spectate(null)}>Stop spectating</button>
+	</p>
+{/if}
+
+{#if conn.watched}
+	<!-- Read only. -->
+	<PageViewer
+		view={conn.watched.view}
+		disabled
+		onmove={() => {}}
+		onmore={() => {}}
+		onexact={() => {}}
+	/>
+{:else if conn.view}
 	<PageViewer
 		view={conn.view}
 		disabled={done}

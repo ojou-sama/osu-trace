@@ -12,6 +12,8 @@ export type Player = {
 	ready: boolean;
 	/** Id of the saved path of the round just played. */
 	pathId: number | null;
+	/** The player being spectated. */
+	watching: number | null;
 	/** True while a move is loading. */
 	busy: boolean;
 	/** Set while the player is away and may still come back. */
