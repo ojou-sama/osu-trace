@@ -149,6 +149,12 @@ export class GameConnection {
 		this.watched = null;
 	}
 
+	/** Leaves because the player stopped using the page. */
+	leaveIdle(message: string) {
+		this.leave();
+		this.fatal = { code: 'idle', message };
+	}
+
 	/** Leaves the room for good. */
 	leave() {
 		if (this.connected) this.send({ t: 'leave' });
