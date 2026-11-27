@@ -10,6 +10,10 @@
 	<strong>{view.username}</strong>
 </p>
 
+<a class="osu" href={`https://osu.ppy.sh/users/${view.id}`} target="_blank" rel="noreferrer">
+	view on osu!
+</a>
+
 {#if view.sections.length === 0}
 	<p>This user has no beatmapsets. Use back.</p>
 {/if}
@@ -21,3 +25,9 @@
 		{/each}
 	</ul>
 {/each}
+
+<style>
+	.osu {
+		font-size: 0.75rem;
+	}
+</style>
