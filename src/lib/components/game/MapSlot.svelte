@@ -52,5 +52,12 @@
 	}
 	input {
 		width: 100%;
+		/* No up and down arrows. */
+		appearance: textfield;
+	}
+	input::-webkit-inner-spin-button,
+	input::-webkit-outer-spin-button {
+		appearance: none;
+		margin: 0;
 	}
 </style>
