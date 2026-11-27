@@ -120,6 +120,8 @@ export const paths = pgTable('paths', {
 	moveCount: integer('move_count').notNull().default(0),
 	durationMs: integer('duration_ms'),
 	isValid: boolean('is_valid').notNull().default(true),
+	/** Set while the player keeps this path as a favorite. */
+	favoritedAt: timestamp('favorited_at', { withTimezone: true }),
 	pathData: jsonb('path_data')
 		.notNull()
 		.default(sql`'[]'::jsonb`),

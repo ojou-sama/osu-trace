@@ -15,6 +15,13 @@
       "when": 1795682078695,
       "tag": "0001_search_words",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795744724306,
+      "tag": "0002_path_favorites",
+      "breakpoints": true
     }
   ]
 }
