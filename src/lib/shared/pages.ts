@@ -141,7 +141,7 @@ export const wordsOf = (text: string): string[] =>
 /** The words a player can add to a search from this page. */
 export function wordsOnPage(view: PageView): string[] {
 	if (view.type !== 'beatmapset') return [];
-	const links = [view.artist, view.title, ...view.tags];
+	const links = [view.artist, view.title, ...(view.source ? [view.source] : []), ...view.tags];
 	return [...links.map((link) => link.label), view.mapper.name].flatMap(wordsOf);
 }
 

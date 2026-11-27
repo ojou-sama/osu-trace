@@ -31,7 +31,7 @@
 	<dd>{date(view.rankedDate)}</dd>
 	{#if view.source}
 		<dt>Source</dt>
-		<dd><PageLink key={view.source.key} label={view.source.label} /></dd>
+		<dd><PageLink key={view.source.key} label={view.source.label} pickable /></dd>
 	{/if}
 </dl>
 
