@@ -175,6 +175,33 @@ describe('arrive', () => {
 	});
 });
 
+describe('move limit', () => {
+	const walk = (moves: number) => {
+		const progress = newProgress('b:1');
+		for (let i = 0; i < moves; i++) arrive(progress, 'u:2', search([]), 'move', 99);
+		return progress;
+	};
+
+	it('stops the player on the 99th move', () => {
+		expect(walk(98).gaveUp).toBe(false);
+		expect(walk(99).gaveUp).toBe(true);
+		expect(checkBack(walk(99)).ok).toBe(false);
+	});
+
+	it('still counts as finished when the 99th move reaches the end', () => {
+		const progress = walk(98);
+		arrive(progress, 'b:99', search([]), 'move', 99);
+		expect(progress.finishedAt).not.toBeNull();
+		expect(progress.gaveUp).toBe(false);
+	});
+
+	it('counts load more', () => {
+		const progress = walk(98);
+		addResults(progress, search([]), { results: [], cursor: null });
+		expect(progress.gaveUp).toBe(true);
+	});
+});
+
 describe('swapPage', () => {
 	it('replaces the current page without counting a move, and back returns to it', () => {
 		const progress = newProgress('b:1');

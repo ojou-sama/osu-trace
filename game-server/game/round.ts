@@ -188,6 +188,8 @@ export async function loadMore(room: Room, player: Player) {
 
 	room.sendPage(player);
 	room.broadcastState();
+	// Loading more may have used the player's last move.
+	await endIfAllDone(room);
 }
 
 /** The exact match toggle on a search page. Not a move. */

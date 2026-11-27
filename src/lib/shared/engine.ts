@@ -11,7 +11,7 @@ import {
 	type SearchPage,
 	type SearchView
 } from './pages.ts';
-import type { PlayerState, Scoring } from './protocol.ts';
+import { MAX_MOVES, type PlayerState, type Scoring } from './protocol.ts';
 
 /** Results added to a search page with "Load more". */
 export type SearchExtra = { results: BeatmapsetCard[]; cursor: string | null };
@@ -54,6 +54,11 @@ export function moveCount(progress: PlayerProgress): number {
 
 export function isDone(progress: PlayerProgress): boolean {
 	return progress.finishedAt !== null || progress.gaveUp;
+}
+
+/** Call after anything that costs a move. */
+function applyMoveLimit(progress: PlayerProgress): void {
+	if (progress.finishedAt === null && moveCount(progress) >= MAX_MOVES) progress.gaveUp = true;
 }
 
 export type MoveCheck = { ok: true; key: PageKey } | { ok: false; reason: string };
@@ -114,12 +119,14 @@ export function arrive(
 	enterPage(progress, key, how);
 	showPage(progress, view);
 	if (key === beatmapsetKey(endId)) progress.finishedAt = now;
+	applyMoveLimit(progress);
 }
 
 /** "Load more". Counts as a move, and records the search page again in the path. */
 export function addResults(progress: PlayerProgress, base: SearchView, next: SearchPage): void {
 	const page = currentPage(progress);
 	progress.path.push(page.key);
+	applyMoveLimit(progress);
 	const loaded = page.extra?.results ?? [];
 	const seen = new Set([...base.results, ...loaded].map((card) => card.key));
 	const fresh = next.results.filter((card) => !seen.has(card.key));

@@ -1,6 +1,11 @@
 <script lang="ts">
 	import type { GameConnection } from '#lib/game/connection.svelte.ts';
-	import type { PlayerState, RoomKind, RoomState } from '#lib/shared/protocol.ts';
+	import {
+		MAX_MOVES,
+		type PlayerState,
+		type RoomKind,
+		type RoomState
+	} from '#lib/shared/protocol.ts';
 	import PageViewer from '../pages/PageViewer.svelte';
 	import RoundHud from './RoundHud.svelte';
 
@@ -39,7 +44,13 @@
 
 {#if done}
 	<p>
-		{me?.status === 'finished' ? `You made it in ${me.moves} moves.` : 'You gave up.'}
+		{#if me?.status === 'finished'}
+			You made it in {me.moves} moves.
+		{:else if me && me.moves >= MAX_MOVES}
+			You reached the {MAX_MOVES} move limit.
+		{:else}
+			You gave up.
+		{/if}
 		{#if kind === 'lobby'}Waiting for the others...{/if}
 	</p>
 {/if}

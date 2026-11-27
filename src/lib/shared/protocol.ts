@@ -134,6 +134,8 @@ export type ServerMessage =
 
 /** How long the others have after the first player finishes. */
 export const FINISH_COUNTDOWN_MS = 60_000;
+/** A player who uses this many moves without finishing does not finish. */
+export const MAX_MOVES = 99;
 export const MAX_CHAT_LENGTH = 200;
 export const CHAT_HISTORY = 100;
 export const DEFAULT_SETTINGS: LobbySettings = {
