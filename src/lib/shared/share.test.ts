@@ -12,7 +12,7 @@ const share = {
 describe('sharing a daily', () => {
 	it('leaves the route out of the plain text', () => {
 		expect(shareText(share)).toBe(
-			'osu! WikiGame daily 2026-11-29: 2 moves, 0:17\nhttps://example.test/daily/2026-11-29'
+			'osu! map race daily 2026-11-29: 2 moves, 0:17\nhttps://example.test/daily/2026-11-29'
 		);
 	});
 

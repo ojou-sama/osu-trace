@@ -8,7 +8,7 @@
 
 <svelte:head>
 	<link rel="icon" href={favicon} />
-	<title>osu! WikiGame</title>
+	<title>osu! map race</title>
 </svelte:head>
 
 <div class="app-shell">
@@ -29,6 +29,6 @@
 	</main>
 
 	<footer class="site-footer">
-		<p>osu! WikiGame</p>
+		<p>osu! map race</p>
 	</footer>
 </div>

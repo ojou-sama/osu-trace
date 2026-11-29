@@ -12,7 +12,7 @@ export type DailyShare = {
 export function shareText({ date, finished, moves, time, url }: DailyShare): string {
 	const count = `${moves} ${moves === 1 ? 'move' : 'moves'}`;
 	const result = finished ? `${count}, ${time}` : `gave up after ${count}`;
-	return `osu! WikiGame daily ${date}: ${result}\n${url}`;
+	return `osu! map race daily ${date}: ${result}\n${url}`;
 }
 
 /** Stops names from being read as Discord formatting, which could also end the spoiler. */
