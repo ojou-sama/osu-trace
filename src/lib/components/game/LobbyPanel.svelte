@@ -32,6 +32,11 @@
 	const readyCount = $derived(`${ready}/${room.players.length}`);
 	const startLabel = $derived(ready < room.players.length ? 'Force start' : 'Start');
 
+	/** Hidden rounds with a map picked, so collapsing does not lose track of them. */
+	const chosenLater = $derived(
+		room.settings.rounds.slice(1).filter((r) => r.startId !== null || r.endId !== null).length
+	);
+
 	let starting = $state(false);
 	$effect(() => {
 		if (conn.error) starting = false;
@@ -79,6 +84,24 @@
 	}
 </script>
 
+{#snippet roundSettings(round: RoundPick, i: number)}
+	<div class="round">
+		<strong>Round {i + 1}</strong>
+		<MapSlot
+			label="Start"
+			id={round.startId}
+			name={round.startId === null ? undefined : room.mapNames[round.startId]}
+			onpick={(startId) => setPick(i, { startId })}
+		/>
+		<MapSlot
+			label="End"
+			id={round.endId}
+			name={round.endId === null ? undefined : room.mapNames[round.endId]}
+			onpick={(endId) => setPick(i, { endId })}
+		/>
+	</div>
+{/snippet}
+
 {#if kind === 'daily'}
 	<p>Starting today's daily...</p>
 {:else}
@@ -96,23 +119,20 @@
 			/>
 		</label>
 
-		{#each room.settings.rounds as round, i (i)}
-			<div class="round">
-				<strong>Round {i + 1}</strong>
-				<MapSlot
-					label="Start"
-					id={round.startId}
-					name={round.startId === null ? undefined : room.mapNames[round.startId]}
-					onpick={(startId) => setPick(i, { startId })}
-				/>
-				<MapSlot
-					label="End"
-					id={round.endId}
-					name={round.endId === null ? undefined : room.mapNames[round.endId]}
-					onpick={(endId) => setPick(i, { endId })}
-				/>
-			</div>
-		{/each}
+		{@render roundSettings(room.settings.rounds[0], 0)}
+		{#if room.settings.rounds.length > 1}
+			<!-- A details element still opens for players who cannot change the settings. -->
+			<details class="more">
+				<summary>
+					{room.settings.rounds.length - 1} more
+					{room.settings.rounds.length === 2 ? 'round' : 'rounds'}
+					{#if chosenLater}({chosenLater} with chosen maps){/if}
+				</summary>
+				{#each room.settings.rounds.slice(1) as round, i (i)}
+					{@render roundSettings(round, i + 1)}
+				{/each}
+			</details>
+		{/if}
 
 		<div>
 			Random maps from
@@ -198,6 +218,15 @@
 		display: grid;
 		grid-template-columns: 5rem 1fr 1fr;
 		gap: 0.75rem;
+	}
+	.more summary {
+		cursor: pointer;
+		border: 1px dashed var(--border);
+		padding: 0.5rem 0.75rem;
+		text-align: center;
+	}
+	.more .round {
+		margin-top: 0.75rem;
 	}
 	.check {
 		display: inline-flex;
