@@ -12,7 +12,8 @@ import {
 	serial,
 	text,
 	timestamp,
-	uniqueIndex
+	uniqueIndex,
+	uuid
 } from 'drizzle-orm/pg-core';
 
 /** Lowercase words of the given columns, as an array. */
@@ -95,6 +96,31 @@ export const users = pgTable('users', {
 	updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
 });
 
+/** A lobby that has played at least one round. The game server makes the ids. */
+export const lobbies = pgTable('lobbies', {
+	id: uuid('id').primaryKey(),
+	/** The four letter join code, which later lobbies can reuse. */
+	code: text('code').notNull(),
+	createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
+});
+
+/** One press of Start in a lobby: all the rounds that follow from it. */
+export const matches = pgTable(
+	'matches',
+	{
+		id: uuid('id').primaryKey(),
+		lobbyId: uuid('lobby_id')
+			.notNull()
+			.references(() => lobbies.id, { onDelete: 'cascade' }),
+		roundCount: integer('round_count').notNull(),
+		scoring: text('scoring').notNull(),
+		timeLimit: integer('time_limit').notNull(),
+		createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
+	},
+	(table) => [index('matches_lobby').on(table.lobbyId)]
+);
+
+/** One round. */
 export const games = pgTable('games', {
 	id: serial('id').primaryKey(),
 	mode: text('mode').notNull(),
@@ -104,6 +130,10 @@ export const games = pgTable('games', {
 	createdByUserId: integer('created_by_user_id').references(() => users.id, {
 		onDelete: 'set null'
 	}),
+	/** Null for dailies. */
+	matchId: uuid('match_id').references(() => matches.id, { onDelete: 'set null' }),
+	/** Counting from 1 within the match. */
+	roundNumber: integer('round_number'),
 	startedAt: timestamp('started_at', { withTimezone: true }),
 	endedAt: timestamp('ended_at', { withTimezone: true }),
 	createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
@@ -162,9 +192,9 @@ export const dailyPuzzles = pgTable('daily_puzzles', {
 
 export const lobbyChat = pgTable('lobby_chat', {
 	id: serial('id').primaryKey(),
-	gameId: integer('game_id')
+	lobbyId: uuid('lobby_id')
 		.notNull()
-		.references(() => games.id, { onDelete: 'cascade' }),
+		.references(() => lobbies.id, { onDelete: 'cascade' }),
 	userId: integer('user_id').references(() => users.id, { onDelete: 'set null' }),
 	message: text('message').notNull(),
 	createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()

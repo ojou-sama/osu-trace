@@ -1,4 +1,5 @@
 // Starting, playing and ending a round.
+import { randomUUID } from 'node:crypto';
 import type { WebSocket } from 'ws';
 import {
 	addResults,
@@ -12,7 +13,7 @@ import {
 	swapPage
 } from '#lib/shared/engine.ts';
 import { beatmapsetKey, cardOf, parseKey, searchKey, type PageKey } from '#lib/shared/pages.ts';
-import { FINISH_COUNTDOWN_MS } from '#lib/shared/protocol.ts';
+import { FINISH_COUNTDOWN_MS, type MatchInfo } from '#lib/shared/protocol.ts';
 import { app } from '../app-client.ts';
 import type { Room } from '../room.ts';
 import { planRounds, type RoundMaps } from './plan.ts';
@@ -31,6 +32,7 @@ export async function hostStart(room: Room, player: Player) {
 	room.starting = true;
 	try {
 		const { rounds, rulesets } = room.settings;
+		room.matchId = randomUUID();
 		await beginRound(room, await planRounds(rounds, rulesets), 0);
 	} finally {
 		room.starting = false;
@@ -244,6 +246,20 @@ export async function endIfAllDone(room: Room) {
 		await endRound(room);
 }
 
+/** Where the current round is saved. Null for the daily. */
+function matchOf(room: Room): MatchInfo | null {
+	if (room.kind !== 'lobby') return null;
+	return {
+		lobbyId: room.lobbyId,
+		code: room.id.replace('lobby-', ''),
+		matchId: room.matchId,
+		round: room.roundIndex + 1,
+		roundCount: room.plan.length,
+		scoring: room.settings.scoring,
+		timeLimit: room.settings.timeLimit
+	};
+}
+
 export async function endRound(room: Room) {
 	if (room.phase !== 'playing' || room.endId === null || !room.start) return;
 
@@ -269,6 +285,7 @@ export async function endRound(room: Room) {
 			endId: room.endId,
 			startedAt: room.startedAt,
 			dailyPuzzleId: room.dailyPuzzleId,
+			match: matchOf(room),
 			players,
 			chat
 		});

@@ -1,6 +1,7 @@
-// Deletes old lobby games, chat and paths. Daily games and favorite paths are kept.
+// Deletes old lobbies, matches, rounds, chat and paths. Dailies and favorite paths are kept,
+// along with the rounds, matches and lobbies those paths belong to.
 import { and, eq, inArray, isNull, lt, notExists, sql } from 'drizzle-orm';
-import { games, lobbyChat, paths } from '#lib/server/db/schema.ts';
+import { games, lobbies, lobbyChat, matches, paths } from '#lib/server/db/schema.ts';
 import { RETENTION_DAYS } from '#lib/shared/retention.ts';
 import { db } from './db.ts';
 
@@ -19,6 +20,14 @@ export async function deleteOldGames() {
 		.delete(games)
 		.where(and(oldLobbyGame, notExists(hasPaths)))
 		.returning({ id: games.id });
+
+	const hasGames = db.select({ id: games.id }).from(games).where(eq(games.matchId, matches.id));
+	await db.delete(matches).where(and(lt(matches.createdAt, cutoff), notExists(hasGames)));
+	const hasMatches = db
+		.select({ id: matches.id })
+		.from(matches)
+		.where(eq(matches.lobbyId, lobbies.id));
+	await db.delete(lobbies).where(and(lt(lobbies.createdAt, cutoff), notExists(hasMatches)));
 
 	console.log(`cleanup: deleted ${deleted.length} old games`);
 }

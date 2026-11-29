@@ -124,8 +124,27 @@ export type FinishedGame = {
 		path: PageKey[];
 		finished: boolean;
 	}[];
-	chat: { osuId: number; text: string; at: number }[];
+	/** Null for dailies. */
+	match: MatchInfo | null;
+	chat: ChatLine[];
 };
+
+/** Where a lobby round belongs. The ids are made by the game server. */
+export type MatchInfo = {
+	lobbyId: string;
+	code: string;
+	matchId: string;
+	/** Counting from 1. */
+	round: number;
+	roundCount: number;
+	scoring: Scoring;
+	timeLimit: number;
+};
+
+export type ChatLine = { osuId: number; text: string; at: number };
+
+/** Chat sent after a lobby's last round, saved when it closes. */
+export type LobbyChat = { lobbyId: string; chat: ChatLine[] };
 
 export type SavedGame = {
 	gameId: number;

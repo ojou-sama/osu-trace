@@ -4,6 +4,8 @@ import type { PageKey, PageView, SearchPage } from '#lib/shared/pages.ts';
 import type {
 	ChatMessage,
 	FinishedGame,
+	LobbyChat,
+	MatchInfo,
 	RoomKind,
 	Ruleset,
 	SavedGame
@@ -20,6 +22,7 @@ export type FinishedRound = {
 	endId: number;
 	startedAt: number;
 	dailyPuzzleId: number | null;
+	match: MatchInfo | null;
 	players: (Pick<Player, 'id' | 'username' | 'avatarUrl'> & { progress: PlayerProgress })[];
 	chat: ChatMessage[];
 };
@@ -30,6 +33,9 @@ function request(path: string, init: RequestInit = {}): Promise<Response> {
 	if (init.body) headers.set('content-type', 'application/json');
 	return fetch(new URL(path, config.appUrl), { ...init, headers });
 }
+
+const chatLines = (chat: ChatMessage[]) =>
+	chat.map((m) => ({ osuId: m.userId, text: m.text, at: m.at }));
 
 export const app = {
 	async pickRandom(rulesets: Ruleset[]): Promise<RandomPair> {
@@ -81,7 +87,8 @@ export const app = {
 				path: progress.path,
 				finished: progress.finishedAt !== null
 			})),
-			chat: round.chat.map((m) => ({ osuId: m.userId, text: m.text, at: m.at }))
+			match: round.match,
+			chat: chatLines(round.chat)
 		};
 		const res = await request('/api/internal/game/finish', {
 			method: 'POST',
@@ -91,5 +98,15 @@ export const app = {
 		if (res?.ok) return res.json();
 		console.error('Could not persist game', res?.status);
 		return null;
+	},
+
+	/** Saves chat left over when a lobby closes. A failure is only logged. */
+	async saveChat(lobbyId: string, chat: ChatMessage[]): Promise<void> {
+		const body: LobbyChat = { lobbyId, chat: chatLines(chat) };
+		const res = await request('/api/internal/game/chat', {
+			method: 'POST',
+			body: JSON.stringify(body)
+		}).catch(() => null);
+		if (!res?.ok) console.error('Could not persist chat', res?.status);
 	}
 };

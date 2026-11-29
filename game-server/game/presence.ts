@@ -1,6 +1,7 @@
 // Joining and leaving a room.
 import type { WebSocket } from 'ws';
 import type { WsTokenPayload } from '#lib/shared/token.ts';
+import { app } from '../app-client.ts';
 import type { Room } from '../room.ts';
 import { claimRoom, closeRoom, findRoom, keepRoom, openRoom, releaseUser } from '../rooms.ts';
 import { DISCONNECT_GRACE_MS, kindOf, MAX_LOBBY_PLAYERS, type Player } from '../types.ts';
@@ -147,6 +148,8 @@ async function drop(room: Room, player: Player) {
 	if (abandoned()) {
 		// Saves the round that was being played.
 		await round.endRound(room);
+		const chat = room.roundChat.splice(0);
+		if (chat.length) await app.saveChat(room.lobbyId, chat);
 		// Someone may have come back while it was saving.
 		if (abandoned()) closeRoom(room);
 		return;

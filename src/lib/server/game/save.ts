@@ -1,9 +1,51 @@
+import { eq, inArray } from 'drizzle-orm';
 import { db } from '#lib/server/db/index.ts';
-import { dailyAttempts, games, lobbyChat, paths } from '#lib/server/db/schema.ts';
+import {
+	dailyAttempts,
+	games,
+	lobbies,
+	lobbyChat,
+	matches,
+	paths,
+	users
+} from '#lib/server/db/schema.ts';
 import { upsertUser } from '#lib/server/auth/users.ts';
-import type { FinishedGame, SavedGame } from '#lib/shared/protocol.ts';
+import type { ChatLine, FinishedGame, SavedGame } from '#lib/shared/protocol.ts';
 
-/** Stores a game, every player's path and the chat. */
+type Database = Pick<typeof db, 'select' | 'insert'>;
+
+/** Stores chat for a lobby. Dropped if the lobby never played a round. */
+export async function saveChat(lobbyId: string, chat: ChatLine[], database: Database = db) {
+	if (chat.length === 0) return;
+	const [lobby] = await database
+		.select({ id: lobbies.id })
+		.from(lobbies)
+		.where(eq(lobbies.id, lobbyId));
+	if (!lobby) return;
+
+	// Everyone who chatted has logged in, so is a user already.
+	const senders = await database
+		.select({ id: users.id, osuId: users.osuId })
+		.from(users)
+		.where(
+			inArray(
+				users.osuId,
+				chat.map((line) => line.osuId)
+			)
+		);
+	const userIds = new Map(senders.map((user) => [user.osuId, user.id]));
+
+	await database.insert(lobbyChat).values(
+		chat.map((line) => ({
+			lobbyId,
+			userId: userIds.get(line.osuId) ?? null,
+			message: line.text,
+			createdAt: new Date(line.at)
+		}))
+	);
+}
+
+/** Stores a round, every player's path and the chat. */
 export async function saveGame(game: FinishedGame): Promise<SavedGame> {
 	const userIds = new Map<number, number>();
 	for (const { osuId, username, avatarUrl } of game.players) {
@@ -11,6 +53,24 @@ export async function saveGame(game: FinishedGame): Promise<SavedGame> {
 	}
 
 	return db.transaction(async (tx) => {
+		const { match } = game;
+		if (match) {
+			await tx
+				.insert(lobbies)
+				.values({ id: match.lobbyId, code: match.code })
+				.onConflictDoNothing();
+			await tx
+				.insert(matches)
+				.values({
+					id: match.matchId,
+					lobbyId: match.lobbyId,
+					roundCount: match.roundCount,
+					scoring: match.scoring,
+					timeLimit: match.timeLimit
+				})
+				.onConflictDoNothing();
+		}
+
 		const [{ id: gameId }] = await tx
 			.insert(games)
 			.values({
@@ -20,7 +80,9 @@ export async function saveGame(game: FinishedGame): Promise<SavedGame> {
 				endBeatmapsetId: game.endId,
 				startedAt: new Date(game.startedAt),
 				endedAt: new Date(game.endedAt),
-				createdByUserId: userIds.get(game.players[0]?.osuId) ?? null
+				createdByUserId: userIds.get(game.players[0]?.osuId) ?? null,
+				matchId: match?.matchId ?? null,
+				roundNumber: match?.round ?? null
 			})
 			.returning({ id: games.id });
 
@@ -46,15 +108,7 @@ export async function saveGame(game: FinishedGame): Promise<SavedGame> {
 			}
 		}
 
-		const chatRows = game.chat
-			.filter((message) => userIds.has(message.osuId))
-			.map((message) => ({
-				gameId,
-				userId: userIds.get(message.osuId)!,
-				message: message.text,
-				createdAt: new Date(message.at)
-			}));
-		if (chatRows.length) await tx.insert(lobbyChat).values(chatRows);
+		if (match) await saveChat(match.lobbyId, game.chat, tx);
 
 		if (game.dailyPuzzleId) {
 			const [player] = game.players;

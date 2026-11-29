@@ -22,6 +22,20 @@
       "when": 1795744724306,
       "tag": "0002_path_favorites",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795940292509,
+      "tag": "0003_lobbies",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795940294548,
+      "tag": "0004_drop_chat_game",
+      "breakpoints": true
     }
   ]
 }

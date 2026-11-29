@@ -1,4 +1,5 @@
 // One lobby or daily game.
+import { randomUUID } from 'node:crypto';
 import type { WebSocket } from 'ws';
 import { currentPage } from '#lib/shared/engine.ts';
 import {
@@ -24,6 +25,10 @@ import { UserFacingError, type Player } from './types.ts';
 export class Room {
 	readonly id: string;
 	readonly kind: RoomKind;
+	/** The database id of this lobby. Codes get reused, so they cannot be it. */
+	readonly lobbyId = randomUUID();
+	/** Changes each time the host starts a game. */
+	matchId = '';
 
 	phase: Phase = 'lobby';
 	hostId: number | null = null;
