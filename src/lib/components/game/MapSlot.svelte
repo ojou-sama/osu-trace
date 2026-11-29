@@ -1,23 +1,26 @@
 <script lang="ts">
 	import { cardCover } from '#lib/shared/pages.ts';
 
-	/** One map of a round in the lobby settings. */
+	/** One map of a round, picked by set ID. */
 	let {
 		label,
 		id,
 		name,
-		onpick
+		onpick,
+		empty = 'Random'
 	}: {
 		label: string;
 		id: number | null;
 		name: string | undefined;
 		onpick: (id: number | null) => void;
+		/** Shown while no set is picked. */
+		empty?: string;
 	} = $props();
 </script>
 
 <div class="slot">
 	{#if id === null}
-		<div class="cover">Random</div>
+		<div class="cover">{empty}</div>
 	{:else}
 		<img class="cover" src={cardCover(id)} alt="" />
 	{/if}
@@ -26,7 +29,7 @@
 		<input
 			type="number"
 			min="1"
-			placeholder="random"
+			placeholder={empty.toLowerCase()}
 			value={id ?? ''}
 			onchange={(e) => onpick(Number(e.currentTarget.value) || null)}
 		/>

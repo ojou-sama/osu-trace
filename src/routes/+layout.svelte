@@ -16,6 +16,9 @@
 		<nav class="site-nav" aria-label="Main">
 			<a href="/">Home</a>
 			<a href="/daily">Daily</a>
+			{#if data.isAdmin}
+				<a href="/admin">Admin</a>
+			{/if}
 		</nav>
 
 		<AuthNav currentUser={data.currentUser} />
