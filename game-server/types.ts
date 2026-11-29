@@ -37,6 +37,6 @@ export const MAX_LOBBY_PLAYERS = 16;
 /** Room ids are `daily-<userId>` or `lobby-<id>`. */
 export function kindOf(roomId: string): RoomKind | null {
 	if (/^daily-\d+$/.test(roomId)) return 'daily';
-	if (/^lobby-[a-z0-9]{4,12}$/.test(roomId)) return 'lobby';
+	if (/^lobby-[a-z]{4}$/.test(roomId)) return 'lobby';
 	return null;
 }

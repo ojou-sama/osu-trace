@@ -1,19 +1,32 @@
-// The game server. WebSockets at /ws/<roomId>?token=, and the public lobby list at /lobbies.
-import { createServer } from 'node:http';
+// The game server. WebSockets at /ws/<roomId>?token=. At /lobbies, GET lists the public
+// lobbies and POST (from the app) makes a new one.
+import { timingSafeEqual } from 'node:crypto';
+import { createServer, type IncomingMessage } from 'node:http';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { verifyWsToken, type WsTokenPayload } from '#lib/shared/token.ts';
 import { config } from './config.ts';
 import * as presence from './game/presence.ts';
 import { handleMessage } from './messages.ts';
-import { findRoom, publicLobbies } from './rooms.ts';
+import { createLobby, findRoom, publicLobbies } from './rooms.ts';
 import { kindOf } from './types.ts';
 
 const PING_INTERVAL_MS = 30_000;
 
+function fromApp(req: IncomingMessage): boolean {
+	const provided = Buffer.from(String(req.headers['x-game-secret'] ?? ''));
+	const expected = Buffer.from(config.gameSecret);
+	return provided.length === expected.length && timingSafeEqual(provided, expected);
+}
+
 const server = createServer((req, res) => {
-	if (req.url !== '/lobbies') return void res.writeHead(404).end();
-	res.writeHead(200, { 'content-type': 'application/json' });
-	res.end(JSON.stringify({ lobbies: publicLobbies() }));
+	const send = (status: number, body: unknown) => {
+		res.writeHead(status, { 'content-type': 'application/json' });
+		res.end(JSON.stringify(body));
+	};
+	if (req.url !== '/lobbies') return send(404, {});
+	if (req.method !== 'POST') return send(200, { lobbies: publicLobbies() });
+	if (!fromApp(req)) return send(401, {});
+	send(200, { code: createLobby() });
 });
 
 const sockets = new WebSocketServer({ noServer: true, maxPayload: 8 * 1024 });

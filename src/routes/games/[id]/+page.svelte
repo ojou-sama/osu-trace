@@ -5,8 +5,14 @@
 </script>
 
 <h1>Lobby</h1>
-<p>Lobby ID: <code>{data.roomId.replace('lobby-', '')}</code></p>
 
-{#key data.roomId}
-	<GameRoom kind="lobby" roomId={data.roomId} userId={data.userId} gameUrl={data.gameUrl} />
-{/key}
+{#if data.roomId}
+	<p>Lobby code: <code>{data.roomId.replace('lobby-', '').toUpperCase()}</code></p>
+
+	{#key data.roomId}
+		<GameRoom kind="lobby" roomId={data.roomId} userId={data.userId} gameUrl={data.gameUrl} />
+	{/key}
+{:else}
+	<p><strong>This room doesn't exist.</strong></p>
+	<p><a href="/">Return home</a></p>
+{/if}

@@ -49,6 +49,8 @@
 		<p><strong>{conn.fatal.message}</strong></p>
 		{#if conn.fatal.code === 'already_in_game'}
 			<p>Finish or leave your other game first, then reload this page.</p>
+		{:else if conn.fatal.code === 'no_room'}
+			<p><a href="/">Return home</a></p>
 		{:else if conn.fatal.code === 'idle'}
 			<p>Reload the page to join again.</p>
 		{/if}

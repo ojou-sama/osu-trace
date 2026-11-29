@@ -19,6 +19,7 @@ const FATAL_CODES = new Set([
 	'room_full',
 	'forbidden',
 	'bad_room',
+	'no_room',
 	'kicked'
 ]);
 

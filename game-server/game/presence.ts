@@ -3,12 +3,19 @@ import type { WebSocket } from 'ws';
 import { isDone } from '#lib/shared/engine.ts';
 import type { WsTokenPayload } from '#lib/shared/token.ts';
 import type { Room } from '../room.ts';
-import { claimRoom, closeRoom, keepRoom, openRoom, releaseUser } from '../rooms.ts';
-import { DISCONNECT_GRACE_MS, MAX_LOBBY_PLAYERS, type Player } from '../types.ts';
+import { claimRoom, closeRoom, findRoom, keepRoom, openRoom, releaseUser } from '../rooms.ts';
+import { DISCONNECT_GRACE_MS, kindOf, MAX_LOBBY_PLAYERS, type Player } from '../types.ts';
 import * as round from './round.ts';
 
 export async function join(roomId: string, user: WsTokenPayload, ws: WebSocket) {
-	const room = openRoom(roomId);
+	// Lobbies are only made by `createLobby`, so a closed one stays closed.
+	const room = kindOf(roomId) === 'daily' ? openRoom(roomId) : findRoom(roomId);
+	if (!room) {
+		const message = "This room doesn't exist";
+		ws.send(JSON.stringify({ t: 'error', code: 'no_room', message }));
+		ws.close();
+		return;
+	}
 	const refuse = (code: string, message: string) => {
 		room.sendError(ws, code, message);
 		ws.close();
