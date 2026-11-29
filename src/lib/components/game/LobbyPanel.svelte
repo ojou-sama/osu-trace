@@ -2,6 +2,8 @@
 	import type { GameConnection } from '#lib/game/connection.svelte.ts';
 	import {
 		MAX_ROUNDS,
+		MAX_TIME_LIMIT,
+		MIN_TIME_LIMIT,
 		RULESETS,
 		type LobbySettings,
 		type PlayerState,
@@ -51,6 +53,13 @@
 				(_, i) => room.settings.rounds[i] ?? { startId: null, endId: null }
 			)
 		);
+	}
+
+	function setTimeLimit(box: HTMLInputElement) {
+		const typed = Math.trunc(Number(box.value)) || room.settings.timeLimit;
+		const timeLimit = Math.min(MAX_TIME_LIMIT, Math.max(MIN_TIME_LIMIT, typed));
+		box.value = String(timeLimit);
+		conn.send({ t: 'configure', settings: { timeLimit } });
 	}
 
 	const setPick = (index: number, pick: Partial<RoundPick>) =>
@@ -118,6 +127,17 @@
 				</label>
 			{/each}
 		</div>
+
+		<label>
+			Time limit per round (seconds)
+			<input
+				type="number"
+				min={MIN_TIME_LIMIT}
+				max={MAX_TIME_LIMIT}
+				value={room.settings.timeLimit}
+				onchange={(e) => setTimeLimit(e.currentTarget)}
+			/>
+		</label>
 
 		<label>
 			Ranking

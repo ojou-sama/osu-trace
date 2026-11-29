@@ -1,5 +1,7 @@
 import {
 	MAX_ROUNDS,
+	MAX_TIME_LIMIT,
+	MIN_TIME_LIMIT,
 	parseRulesets,
 	type LobbySettings,
 	type RoundPick
@@ -27,6 +29,9 @@ export function mergeSettings(
 		next.visibility = partial.visibility;
 	next.rounds = parseRounds(partial.rounds) ?? next.rounds;
 	if (partial.scoring === 'clicks' || partial.scoring === 'time') next.scoring = partial.scoring;
+	const limit = partial.timeLimit;
+	if (Number.isInteger(limit) && limit! >= MIN_TIME_LIMIT && limit! <= MAX_TIME_LIMIT)
+		next.timeLimit = limit!;
 	next.rulesets = parseRulesets(partial.rulesets) ?? next.rulesets;
 	return next;
 }

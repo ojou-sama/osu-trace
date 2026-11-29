@@ -30,6 +30,8 @@ export type LobbySettings = {
 	visibility: 'public' | 'private';
 	rounds: RoundPick[];
 	scoring: Scoring;
+	/** Seconds each round lasts at most. */
+	timeLimit: number;
 	/** Modes that random maps are picked from. */
 	rulesets: Ruleset[];
 };
@@ -71,7 +73,7 @@ export type RoomState = {
 	round: number;
 	roundCount: number;
 	chat: ChatMessage[];
-	/** Time left once someone has finished. Null until then. */
+	/** Time left in a lobby round. Null outside one, and in the daily. */
 	endsInMs: number | null;
 };
 
@@ -153,11 +155,14 @@ export type ServerMessage =
 export const FINISH_COUNTDOWN_MS = 60_000;
 /** A player who uses this many moves without finishing does not finish. */
 export const MAX_MOVES = 99;
+export const MIN_TIME_LIMIT = 30;
+export const MAX_TIME_LIMIT = 3600;
 export const MAX_CHAT_LENGTH = 200;
 export const CHAT_HISTORY = 100;
 export const DEFAULT_SETTINGS: LobbySettings = {
 	visibility: 'public',
 	rounds: [{ startId: null, endId: null }],
 	scoring: 'clicks',
+	timeLimit: 300,
 	rulesets: ['osu']
 };

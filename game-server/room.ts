@@ -41,7 +41,7 @@ export class Room {
 	end: BeatmapsetCard | null = null;
 	endId: number | null = null;
 	startedAt = 0;
-	/** Set once someone has finished: when the round is cut off. */
+	/** When the round is cut off. Null in the daily. */
 	endsAt: number | null = null;
 	endTimer: ReturnType<typeof setTimeout> | null = null;
 	dailyPuzzleId: number | null = null;

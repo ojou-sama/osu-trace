@@ -15,6 +15,12 @@
 		conn.roundEndsAt === null ? null : Math.max(0, Math.ceil((conn.roundEndsAt - now) / 1000))
 	);
 
+	const countdown = $derived(
+		secondsLeft === null
+			? ''
+			: `${Math.floor(secondsLeft / 60)}:${String(secondsLeft % 60).padStart(2, '0')}`
+	);
+
 	$effect(() => {
 		// A finished player still watches the countdown.
 		if (done && conn.roundEndsAt === null) return;
@@ -41,7 +47,7 @@
 			<strong>{formatTime(me?.timeMs ?? now - conn.roundStartedAt)}</strong>
 		</div>
 		{#if secondsLeft !== null}
-			<div role="status">Round ends in <strong>{secondsLeft}s</strong></div>
+			<div role="timer">Round ends in <strong>{countdown}</strong></div>
 		{/if}
 		<div>Ranked by {room.settings.scoring === 'time' ? 'fastest time' : 'fewest clicks'}</div>
 	</div>

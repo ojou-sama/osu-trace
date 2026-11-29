@@ -128,6 +128,7 @@ async function beginRound(room: Room, plan: RoundMaps[], index: number) {
 		await beginPlayer(room, player);
 	}
 
+	if (room.kind === 'lobby') cutOffIn(room, room.settings.timeLimit * 1000);
 	room.broadcastState();
 	for (const player of room.players.values()) room.sendPage(player);
 }
@@ -154,19 +155,25 @@ export async function move(room: Room, player: Player, how: 'move' | 'back', key
 		player.busy = false;
 	}
 
-	if (room.kind === 'lobby' && progress.finishedAt !== null) startCountdown(room);
+	if (room.kind === 'lobby' && progress.finishedAt !== null) {
+		cutOffIn(room, FINISH_COUNTDOWN_MS);
+	}
 
 	room.sendPage(player);
 	room.broadcastState();
 	await endIfAllDone(room);
 }
 
-function startCountdown(room: Room) {
-	if (room.endTimer) return;
-	room.endsAt = Date.now() + FINISH_COUNTDOWN_MS;
+/** Ends the round after `ms`, unless it already ends sooner. */
+function cutOffIn(room: Room, ms: number) {
+	const endsAt = Date.now() + ms;
+	if (room.endsAt !== null && room.endsAt <= endsAt) return;
+
+	room.stopCountdown();
+	room.endsAt = endsAt;
 	room.endTimer = setTimeout(() => {
 		endRound(room).catch((error) => console.error(error));
-	}, FINISH_COUNTDOWN_MS);
+	}, ms);
 }
 
 /** "Load more" on a search page. */
