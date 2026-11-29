@@ -1,11 +1,12 @@
-import { and, desc, eq, gte, inArray, isNotNull, not, sql, type SQL } from 'drizzle-orm';
+import { and, desc, eq, exists, gte, inArray, isNotNull, not, sql, type SQL } from 'drizzle-orm';
 import { describeKeys } from '#lib/server/catalog/describe.ts';
 import { db } from '#lib/server/db/index.ts';
-import { games, paths, users } from '#lib/server/db/schema.ts';
+import { games, lobbies, matches, paths, users } from '#lib/server/db/schema.ts';
 import { beatmapsetKey, type PageKey } from '#lib/shared/pages.ts';
 
 const MAX_FAVORITES = 50;
-const MAX_RECENT = 20;
+const MAX_LOBBIES = 10;
+const MAX_LOBBY_ROUNDS = 200;
 
 /** Paths of dailies played today (UTC), which would give away the route. */
 const todaysDaily = and(
@@ -21,13 +22,53 @@ export const listFavorites = (osuId: number, isOwn: boolean) =>
 		MAX_FAVORITES
 	);
 
-/** A player's latest rounds. Others do not see today's daily. */
-export const listRecent = (osuId: number, isOwn: boolean) =>
-	listPaths(
-		and(eq(users.osuId, osuId), isOwn ? undefined : not(todaysDaily))!,
-		desc(paths.id),
-		MAX_RECENT
-	);
+/** The latest lobbies a player has a path in, with their rounds grouped by match. */
+export async function listRecentLobbies(osuId: number) {
+	const playedIn = db
+		.select({ id: paths.id })
+		.from(paths)
+		.innerJoin(users, eq(users.id, paths.userId))
+		.innerJoin(games, eq(games.id, paths.gameId))
+		.innerJoin(matches, eq(matches.id, games.matchId))
+		.where(and(eq(users.osuId, osuId), eq(matches.lobbyId, lobbies.id)));
+
+	const recent = await db
+		.select()
+		.from(lobbies)
+		.where(exists(playedIn))
+		.orderBy(desc(lobbies.createdAt))
+		.limit(MAX_LOBBIES);
+	if (recent.length === 0) return [];
+
+	const ids = recent.map((lobby) => lobby.id);
+	// Newest first, so the limit drops the oldest rounds, then back to playing order.
+	const rounds = (
+		await listPaths(
+			and(eq(users.osuId, osuId), inArray(matches.lobbyId, ids))!,
+			desc(paths.id),
+			MAX_LOBBY_ROUNDS
+		)
+	).reverse();
+
+	return recent
+		.map(({ id, code, createdAt }) => {
+			const own = rounds.filter((round) => round.lobbyId === id);
+			const matchIds = [...new Set(own.map((round) => round.matchId!))];
+			return {
+				id,
+				code: code.toUpperCase(),
+				date: createdAt.toISOString().slice(0, 10),
+				roundsPlayed: own.length,
+				matches: matchIds.map((matchId) => ({
+					id: matchId,
+					rounds: own.filter((round) => round.matchId === matchId)
+				}))
+			};
+		})
+		.filter((lobby) => lobby.roundsPlayed > 0);
+}
+
+export type RecentLobby = Awaited<ReturnType<typeof listRecentLobbies>>[number];
 
 async function listPaths(where: SQL, order: SQL, limit: number) {
 	const rows = await db
@@ -41,11 +82,16 @@ async function listPaths(where: SQL, order: SQL, limit: number) {
 			finished: paths.isValid,
 			data: paths.pathData,
 			playedAt: paths.createdAt,
-			favoritedAt: paths.favoritedAt
+			favoritedAt: paths.favoritedAt,
+			matchId: games.matchId,
+			lobbyId: matches.lobbyId,
+			round: games.roundNumber
 		})
 		.from(paths)
 		.innerJoin(users, eq(users.id, paths.userId))
 		.innerJoin(games, eq(games.id, paths.gameId))
+		// Dailies have no match.
+		.leftJoin(matches, eq(matches.id, games.matchId))
 		.where(where)
 		.orderBy(order)
 		.limit(limit);
