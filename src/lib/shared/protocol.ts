@@ -24,7 +24,8 @@ export type Scoring = 'clicks' | 'time';
 /** A round's maps. Null is picked at random when the game starts. */
 export type RoundPick = { startId: number | null; endId: number | null };
 
-export const MAX_ROUNDS = 16;
+export const MAX_ROUNDS = 20;
+const DEFAULT_ROUNDS = 5;
 
 export type LobbySettings = {
 	visibility: 'public' | 'private';
@@ -180,7 +181,7 @@ export const MAX_CHAT_LENGTH = 200;
 export const CHAT_HISTORY = 100;
 export const DEFAULT_SETTINGS: LobbySettings = {
 	visibility: 'public',
-	rounds: [{ startId: null, endId: null }],
+	rounds: Array.from({ length: DEFAULT_ROUNDS }, () => ({ startId: null, endId: null })),
 	scoring: 'clicks',
 	timeLimit: 300,
 	rulesets: ['osu']
