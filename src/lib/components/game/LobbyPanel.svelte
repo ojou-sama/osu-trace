@@ -32,10 +32,8 @@
 	const readyCount = $derived(`${ready}/${room.players.length}`);
 	const startLabel = $derived(ready < room.players.length ? 'Force start' : 'Start');
 
-	/** Hidden rounds with a map picked, so collapsing does not lose track of them. */
-	const chosenLater = $derived(
-		room.settings.rounds.slice(1).filter((r) => r.startId !== null || r.endId !== null).length
-	);
+	let showAll = $state(false);
+	const shownRounds = $derived(showAll ? room.settings.rounds : room.settings.rounds.slice(0, 1));
 
 	let starting = $state(false);
 	$effect(() => {
@@ -105,89 +103,91 @@
 {#if kind === 'daily'}
 	<p>Starting today's daily...</p>
 {:else}
-	<fieldset disabled={!isHost}>
+	<fieldset>
 		<legend>Settings</legend>
 
-		<label>
-			Rounds (up to {MAX_ROUNDS})
-			<input
-				type="number"
-				min="1"
-				max={MAX_ROUNDS}
-				value={room.settings.rounds.length}
-				onchange={(e) => setRoundCount(e.currentTarget)}
-			/>
-		</label>
-
-		{@render roundSettings(room.settings.rounds[0], 0)}
-		{#if room.settings.rounds.length > 1}
-			<!-- A details element still opens for players who cannot change the settings. -->
-			<details class="more">
-				<summary>
-					{room.settings.rounds.length - 1} more
-					{room.settings.rounds.length === 2 ? 'round' : 'rounds'}
-					{#if chosenLater}({chosenLater} with chosen maps){/if}
-				</summary>
-				{#each room.settings.rounds.slice(1) as round, i (i)}
-					{@render roundSettings(round, i + 1)}
-				{/each}
-			</details>
-		{/if}
-
-		<div>
-			Random maps from
-			{#each RULESETS as ruleset (ruleset.id)}
-				<label class="check">
+		<div class="rounds-head">
+			<fieldset class="plain" disabled={!isHost}>
+				<label>
+					Rounds (up to {MAX_ROUNDS})
 					<input
-						type="checkbox"
-						checked={room.settings.rulesets.includes(ruleset.id)}
-						onchange={(e) => toggleRuleset(ruleset.id, e.currentTarget)}
+						type="number"
+						min="1"
+						max={MAX_ROUNDS}
+						value={room.settings.rounds.length}
+						onchange={(e) => setRoundCount(e.currentTarget)}
 					/>
-					{ruleset.label}
 				</label>
-			{/each}
+			</fieldset>
+			{#if room.settings.rounds.length > 1}
+				<button type="button" aria-expanded={showAll} onclick={() => (showAll = !showAll)}>
+					{showAll ? '▾ Show first round only' : '▸ Show all rounds'}
+				</button>
+			{/if}
 		</div>
 
-		<label>
-			Time limit per round (seconds)
-			<input
-				type="number"
-				min={MIN_TIME_LIMIT}
-				max={MAX_TIME_LIMIT}
-				value={room.settings.timeLimit}
-				onchange={(e) => setTimeLimit(e.currentTarget)}
-			/>
-		</label>
+		<fieldset class="plain" disabled={!isHost}>
+			{#each shownRounds as round, i (i)}
+				{@render roundSettings(round, i)}
+			{/each}
+		</fieldset>
 
-		<label>
-			Ranking
-			<select
-				value={room.settings.scoring}
-				onchange={(e) =>
-					conn.send({
-						t: 'configure',
-						settings: { scoring: e.currentTarget.value as LobbySettings['scoring'] }
-					})}
-			>
-				<option value="clicks">Fewest clicks</option>
-				<option value="time">Fastest time</option>
-			</select>
-		</label>
+		<fieldset class="plain" disabled={!isHost}>
+			<div>
+				Random maps from
+				{#each RULESETS as ruleset (ruleset.id)}
+					<label class="check">
+						<input
+							type="checkbox"
+							checked={room.settings.rulesets.includes(ruleset.id)}
+							onchange={(e) => toggleRuleset(ruleset.id, e.currentTarget)}
+						/>
+						{ruleset.label}
+					</label>
+				{/each}
+			</div>
 
-		<label>
-			Visibility
-			<select
-				value={room.settings.visibility}
-				onchange={(e) =>
-					conn.send({
-						t: 'configure',
-						settings: { visibility: e.currentTarget.value as LobbySettings['visibility'] }
-					})}
-			>
-				<option value="private">Private (join by ID)</option>
-				<option value="public">Public (listed)</option>
-			</select>
-		</label>
+			<label>
+				Time limit per round (seconds)
+				<input
+					type="number"
+					min={MIN_TIME_LIMIT}
+					max={MAX_TIME_LIMIT}
+					value={room.settings.timeLimit}
+					onchange={(e) => setTimeLimit(e.currentTarget)}
+				/>
+			</label>
+
+			<label>
+				Ranking
+				<select
+					value={room.settings.scoring}
+					onchange={(e) =>
+						conn.send({
+							t: 'configure',
+							settings: { scoring: e.currentTarget.value as LobbySettings['scoring'] }
+						})}
+				>
+					<option value="clicks">Fewest clicks</option>
+					<option value="time">Fastest time</option>
+				</select>
+			</label>
+
+			<label>
+				Visibility
+				<select
+					value={room.settings.visibility}
+					onchange={(e) =>
+						conn.send({
+							t: 'configure',
+							settings: { visibility: e.currentTarget.value as LobbySettings['visibility'] }
+						})}
+				>
+					<option value="private">Private (join by ID)</option>
+					<option value="public">Public (listed)</option>
+				</select>
+			</label>
+		</fieldset>
 	</fieldset>
 
 	<p class="row">
@@ -210,6 +210,21 @@
 		gap: 0.5rem;
 		margin-bottom: 0.75rem;
 	}
+	.plain {
+		border: 0;
+		margin: 0;
+		padding: 0;
+		min-width: 0;
+	}
+	.rounds-head {
+		display: flex;
+		justify-content: space-between;
+		align-items: flex-end;
+		gap: 0.75rem;
+	}
+	.rounds-head .plain {
+		flex: 1;
+	}
 	label {
 		display: grid;
 		gap: 0.25rem;
@@ -218,15 +233,6 @@
 		display: grid;
 		grid-template-columns: 5rem 1fr 1fr;
 		gap: 0.75rem;
-	}
-	.more summary {
-		cursor: pointer;
-		border: 1px dashed var(--border);
-		padding: 0.5rem 0.75rem;
-		text-align: center;
-	}
-	.more .round {
-		margin-top: 0.75rem;
 	}
 	.check {
 		display: inline-flex;
