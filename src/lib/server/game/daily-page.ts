@@ -1,15 +1,7 @@
 // What the daily pages show.
 import { redirect } from '@sveltejs/kit';
 import { getGameUrl } from './connection.ts';
-import {
-	getCompleted,
-	getMaps,
-	getPuzzle,
-	getRun,
-	listPast,
-	todayUtc,
-	type PastDaily
-} from './daily.ts';
+import { getCompleted, getMaps, getPuzzle, listPast, todayUtc, type PastDaily } from './daily.ts';
 
 /** Today's daily, or an earlier one, with the list of past ones. */
 export async function loadDailyPage(locals: App.Locals, date: string) {
@@ -33,12 +25,8 @@ export async function loadDailyPage(locals: App.Locals, date: string) {
 }
 
 async function describe(puzzle: NonNullable<Awaited<ReturnType<typeof getPuzzle>>>, osuId: number) {
-	const [maps, result, run] = await Promise.all([
-		getMaps(puzzle),
-		getCompleted(puzzle.id, osuId),
-		getRun(puzzle.id, osuId)
-	]);
-	return { ...maps, result, started: run !== null };
+	const [maps, result] = await Promise.all([getMaps(puzzle), getCompleted(puzzle.id, osuId)]);
+	return { ...maps, result };
 }
 
 export type DailyPage = Awaited<ReturnType<typeof loadDailyPage>>['daily'];

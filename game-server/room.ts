@@ -12,7 +12,6 @@ import {
 import {
 	DEFAULT_SETTINGS,
 	type ChatMessage,
-	type DailyRun,
 	type LobbySettings,
 	type Phase,
 	type RoomKind,
@@ -51,10 +50,6 @@ export class Room {
 	endsAt: number | null = null;
 	endTimer: ReturnType<typeof setTimeout> | null = null;
 	dailyPuzzleId: number | null = null;
-	/** Where an unfinished daily was left. */
-	dailyRun: DailyRun | null = null;
-	/** Saves of the daily run, one after another so an older one cannot land last. */
-	saving: Promise<void> = Promise.resolve();
 	/** True while a round is being set up. */
 	starting = false;
 	chat: ChatMessage[] = [];

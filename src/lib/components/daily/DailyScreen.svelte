@@ -99,10 +99,8 @@
 {:else}
 	<Panel title={`${daily.isToday ? "Today's daily" : 'Daily'} - ${daily.date}`}>
 		<DailyMaps start={puzzle.start} end={puzzle.end} />
-		<button type="button" onclick={() => (playing = true)}>
-			{puzzle.started ? 'Continue' : 'Start'}
-		</button>
-		<p><small>You can leave and come back. The timer keeps running.</small></p>
+		<button type="button" onclick={() => (playing = true)}> Start </button>
+		<p><small>Leaving before you finish starts you over.</small></p>
 	</Panel>
 {/if}
 

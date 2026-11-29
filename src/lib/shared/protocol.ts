@@ -1,4 +1,3 @@
-import type { HistoryEntry } from './engine.ts';
 import type { BeatmapsetCard, PageKey, PageView } from './pages.ts';
 
 export type RoomKind = 'daily' | 'lobby';
@@ -108,16 +107,6 @@ export type ClientMessage =
 	| { t: 'transfer'; userId: number }
 	/** Host only. The player cannot rejoin the lobby. */
 	| { t: 'kick'; userId: number };
-
-/** An unfinished daily, enough to carry on from where the player left. */
-export type DailyRun = {
-	path: PageKey[];
-	stack: HistoryEntry[];
-	startedAt: number;
-};
-
-/** The game server's request to keep an unfinished daily. */
-export type SavedRun = { puzzleId: number; osuId: number; run: DailyRun };
 
 /** What the game server saves when a round ends. */
 export type FinishedGame = {

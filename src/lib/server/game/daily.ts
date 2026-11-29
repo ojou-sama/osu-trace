@@ -6,14 +6,12 @@ import {
 	catalogSets,
 	dailyAttempts,
 	dailyPuzzles,
-	dailyRuns,
 	games,
 	paths,
 	users
 } from '#lib/server/db/schema.ts';
 import { isDate } from '#lib/shared/daily.ts';
 import type { PageKey } from '#lib/shared/pages.ts';
-import type { DailyRun, SavedRun } from '#lib/shared/protocol.ts';
 
 const MAX_PAST = 100;
 
@@ -79,28 +77,6 @@ export async function getCompleted(puzzleId: number, osuId: number) {
 	};
 }
 
-export async function getRun(puzzleId: number, osuId: number): Promise<DailyRun | null> {
-	const [row] = await db
-		.select({ state: dailyRuns.state })
-		.from(dailyRuns)
-		.where(and(eq(dailyRuns.dailyPuzzleId, puzzleId), inArray(dailyRuns.userId, userIdOf(osuId))));
-	return (row?.state as DailyRun | undefined) ?? null;
-}
-
-export async function saveRun({ puzzleId, osuId, run }: SavedRun) {
-	// Logging in made the user.
-	const [user] = await userIdOf(osuId);
-	if (!user || (await getResult(puzzleId, osuId))) return;
-
-	await db
-		.insert(dailyRuns)
-		.values({ dailyPuzzleId: puzzleId, userId: user.id, state: run })
-		.onConflictDoUpdate({
-			target: [dailyRuns.dailyPuzzleId, dailyRuns.userId],
-			set: { state: run }
-		});
-}
-
 /** Cards for sets by id. A set missing from the catalog still shows, as "?". */
 async function cardsOf(ids: number[]) {
 	const sets = ids.length
@@ -140,7 +116,7 @@ export async function listPast(osuId: number) {
 	if (puzzles.length === 0) return [];
 
 	const ids = puzzles.map((puzzle) => puzzle.id);
-	const [cardOf, attempts, runs] = await Promise.all([
+	const [cardOf, attempts] = await Promise.all([
 		cardsOf(puzzles.flatMap((p) => [p.startBeatmapsetId, p.endBeatmapsetId])),
 		db
 			.select()
@@ -150,14 +126,9 @@ export async function listPast(osuId: number) {
 					inArray(dailyAttempts.dailyPuzzleId, ids),
 					inArray(dailyAttempts.userId, userIdOf(osuId))
 				)
-			),
-		db
-			.select({ puzzleId: dailyRuns.dailyPuzzleId })
-			.from(dailyRuns)
-			.where(and(inArray(dailyRuns.dailyPuzzleId, ids), inArray(dailyRuns.userId, userIdOf(osuId))))
+			)
 	]);
 	const attemptOf = new Map(attempts.map((attempt) => [attempt.dailyPuzzleId, attempt]));
-	const started = new Set(runs.map((run) => run.puzzleId));
 
 	return puzzles.map((puzzle) => {
 		const attempt = attemptOf.get(puzzle.id);
@@ -165,13 +136,7 @@ export async function listPast(osuId: number) {
 			date: puzzle.puzzleDate,
 			start: cardOf(puzzle.startBeatmapsetId),
 			end: cardOf(puzzle.endBeatmapsetId),
-			status: attempt
-				? attempt.finished
-					? `${attempt.moveCount} moves`
-					: 'Gave up'
-				: started.has(puzzle.id)
-					? 'Continue'
-					: 'Play'
+			status: attempt ? (attempt.finished ? `${attempt.moveCount} moves` : 'Gave up') : 'Play'
 		};
 	});
 }

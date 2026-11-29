@@ -200,22 +200,6 @@ export const lobbyChat = pgTable('lobby_chat', {
 	createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
 });
 
-/** A daily someone has started but not finished, so they can come back to it. */
-export const dailyRuns = pgTable(
-	'daily_runs',
-	{
-		dailyPuzzleId: integer('daily_puzzle_id')
-			.notNull()
-			.references(() => dailyPuzzles.id, { onDelete: 'cascade' }),
-		userId: integer('user_id')
-			.notNull()
-			.references(() => users.id, { onDelete: 'cascade' }),
-		/** A DailyRun from the game server. */
-		state: jsonb('state').notNull()
-	},
-	(table) => [primaryKey({ columns: [table.dailyPuzzleId, table.userId] })]
-);
-
 /** A finished daily: the player reached the end or gave up. */
 export const dailyAttempts = pgTable(
 	'daily_attempts',

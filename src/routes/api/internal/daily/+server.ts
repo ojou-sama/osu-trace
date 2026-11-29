@@ -1,10 +1,9 @@
 import { json } from '@sveltejs/kit';
 import { requireGameSecret } from '#lib/server/auth/game-secret.ts';
-import { getPuzzle, getResult, getRun, saveRun } from '#lib/server/game/daily.ts';
-import type { SavedRun } from '#lib/shared/protocol.ts';
+import { getPuzzle, getResult } from '#lib/server/game/daily.ts';
 import type { RequestHandler } from './$types';
 
-/** A day's puzzle for a player, and where they left it. 409 if they already finished it. */
+/** A day's puzzle for a player. 409 if they already finished it. */
 export const GET: RequestHandler = async ({ request, url }) => {
 	requireGameSecret(request);
 
@@ -19,14 +18,6 @@ export const GET: RequestHandler = async ({ request, url }) => {
 	return json({
 		puzzleId: puzzle.id,
 		startId: puzzle.startBeatmapsetId,
-		endId: puzzle.endBeatmapsetId,
-		run: await getRun(puzzle.id, osuId)
+		endId: puzzle.endBeatmapsetId
 	});
-};
-
-/** Keeps an unfinished daily. */
-export const PUT: RequestHandler = async ({ request }) => {
-	requireGameSecret(request);
-	await saveRun((await request.json()) as SavedRun);
-	return new Response(null, { status: 204 });
 };

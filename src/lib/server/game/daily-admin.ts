@@ -1,32 +1,18 @@
 // Setting upcoming dailies from the admin page.
 import { error } from '@sveltejs/kit';
-import { and, asc, eq, exists, gte, inArray, not, or, sql } from 'drizzle-orm';
+import { and, asc, eq, exists, gte, inArray, not, sql } from 'drizzle-orm';
 import { db } from '#lib/server/db/index.ts';
-import {
-	catalogSets,
-	dailyAttempts,
-	dailyPuzzles,
-	dailyRuns,
-	users
-} from '#lib/server/db/schema.ts';
+import { catalogSets, dailyAttempts, dailyPuzzles, users } from '#lib/server/db/schema.ts';
 import type { AdminDaily, DailyInput } from '#lib/shared/daily.ts';
 import { todayUtc } from './daily.ts';
 
-/** Whether anyone has started a puzzle. Its maps can then no longer change. */
-const played = or(
-	exists(
-		db
-			.select({ one: sql`1` })
-			.from(dailyAttempts)
-			.where(eq(dailyAttempts.dailyPuzzleId, dailyPuzzles.id))
-	),
-	exists(
-		db
-			.select({ one: sql`1` })
-			.from(dailyRuns)
-			.where(eq(dailyRuns.dailyPuzzleId, dailyPuzzles.id))
-	)
-)!;
+/** Whether anyone has finished a puzzle. Its maps can then no longer change. */
+const played = exists(
+	db
+		.select({ one: sql`1` })
+		.from(dailyAttempts)
+		.where(eq(dailyAttempts.dailyPuzzleId, dailyPuzzles.id))
+);
 
 /** "Artist - Title (mapper)" for each of the sets that exist. */
 export async function setNames(ids: number[]): Promise<Map<number, string>> {
@@ -43,7 +29,7 @@ export async function setNames(ids: number[]): Promise<Map<number, string>> {
 	return new Map(sets.map((set) => [set.id, `${set.artist} - ${set.title} (${set.creator})`]));
 }
 
-/** Today's and later dailies nobody has started yet, soonest first. */
+/** Today's and later dailies nobody has finished yet, soonest first. */
 export async function listUpcoming(): Promise<AdminDaily[]> {
 	const rows = await db
 		.select({
@@ -98,7 +84,7 @@ export async function saveDaily(input: DailyInput, osuId: number): Promise<numbe
 		.where(eq(dailyPuzzles.id, id));
 	if (!current) error(404, 'That daily no longer exists');
 	if (current.date < todayUtc() || current.played) {
-		error(409, 'Someone has already started this daily');
+		error(409, 'Someone has already played this daily');
 	}
 
 	await db.update(dailyPuzzles).set(values).where(eq(dailyPuzzles.id, id));

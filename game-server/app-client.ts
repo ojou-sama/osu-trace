@@ -3,20 +3,18 @@ import { moveCount, finishTime, type PlayerProgress } from '#lib/shared/engine.t
 import type { PageKey, PageView, SearchPage } from '#lib/shared/pages.ts';
 import type {
 	ChatMessage,
-	DailyRun,
 	FinishedGame,
 	LobbyChat,
 	MatchInfo,
 	RoomKind,
 	Ruleset,
-	SavedGame,
-	SavedRun
+	SavedGame
 } from '#lib/shared/protocol.ts';
 import { config } from './config.ts';
 import { UserFacingError, type Player } from './types.ts';
 
 type RandomPair = { startId: number; endId: number };
-type DailyPuzzle = { puzzleId: number; startId: number; endId: number; run: DailyRun | null };
+type DailyPuzzle = { puzzleId: number; startId: number; endId: number };
 
 export type FinishedRound = {
 	kind: RoomKind;
@@ -69,15 +67,6 @@ export const app = {
 			throw new UserFacingError('no_puzzle', 'There is no daily puzzle for that day');
 		if (!res.ok) throw new UserFacingError('upstream', 'Could not start the daily, try again');
 		return res.json();
-	},
-
-	/** Keeps an unfinished daily. A failure is only logged. */
-	async saveRun(saved: SavedRun): Promise<void> {
-		const res = await request('/api/internal/daily', {
-			method: 'PUT',
-			body: JSON.stringify(saved)
-		}).catch(() => null);
-		if (!res?.ok) console.error('Could not persist daily run', res?.status);
 	},
 
 	/** Saves a finished round. A failure is only logged. */

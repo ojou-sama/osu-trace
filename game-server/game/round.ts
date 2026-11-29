@@ -88,24 +88,9 @@ async function setUpDaily(room: Room, player: Player, ws: WebSocket) {
 	}
 
 	room.dailyPuzzleId = puzzle.puzzleId;
-	room.dailyRun = puzzle.run;
 	await beginRound(room, [{ startId: puzzle.startId, endId: puzzle.endId }], 0).catch((error) =>
 		room.reportError(ws, error)
 	);
-}
-
-/** Saves an unfinished daily, so leaving or a server restart does not lose it. */
-function keepRun(room: Room, player: Player) {
-	const { dailyPuzzleId: puzzleId } = room;
-	const progress = player.progress;
-	if (room.kind !== 'daily' || puzzleId === null || !progress || isDone(progress)) return;
-
-	const { path, stack, startedAt } = progress;
-	// Copied now, since the player may move again before this is sent.
-	const run = structuredClone({ path, stack, startedAt });
-	room.saving = room.saving
-		.then(() => app.saveRun({ puzzleId, osuId: player.id, run }))
-		.catch((error) => console.error(error));
 }
 
 async function beginRound(room: Room, plan: RoundMaps[], index: number) {
@@ -127,7 +112,7 @@ async function beginRound(room: Room, plan: RoundMaps[], index: number) {
 	room.start = cardOf(startView);
 	room.end = cardOf(endView);
 	room.endId = endId;
-	room.startedAt = room.dailyRun?.startedAt ?? Date.now();
+	room.startedAt = Date.now();
 
 	for (const player of room.players.values()) {
 		// Players who left during the last round are no longer in the room.
@@ -150,14 +135,12 @@ async function beginRound(room: Room, plan: RoundMaps[], index: number) {
 	for (const player of room.players.values()) room.sendPage(player);
 }
 
-/** Puts a player on the start page, or back where they left an unfinished daily. */
+/** Puts a player on the start page. */
 export async function beginPlayer(room: Room, player: Player) {
 	if (!room.start) return;
-	const progress = { ...newProgress(room.start.key), ...room.dailyRun };
-	showPage(progress, await room.getView(currentPage(progress).key));
-	player.progress = progress;
-	// From here on leaving does not restart the daily.
-	keepRun(room, player);
+	const view = await room.getView(room.start.key);
+	player.progress = newProgress(room.start.key);
+	showPage(player.progress, view);
 }
 
 export async function move(room: Room, player: Player, how: 'move' | 'back', key?: PageKey) {
@@ -177,7 +160,6 @@ export async function move(room: Room, player: Player, how: 'move' | 'back', key
 	if (room.kind === 'lobby' && progress.finishedAt !== null) {
 		cutOffIn(room, FINISH_COUNTDOWN_MS);
 	}
-	keepRun(room, player);
 
 	room.sendPage(player);
 	room.broadcastState();
@@ -215,7 +197,6 @@ export async function loadMore(room: Room, player: Player) {
 		player.busy = false;
 	}
 
-	keepRun(room, player);
 	room.sendPage(player);
 	room.broadcastState();
 	// Loading more may have used the player's last move.
@@ -240,7 +221,6 @@ export async function setExact(room: Room, player: Player, exact: boolean) {
 		player.busy = false;
 	}
 
-	keepRun(room, player);
 	room.sendPage(player);
 }
 
@@ -299,8 +279,6 @@ export async function endRound(room: Room) {
 	room.roundChat = [];
 	if (players.length > 0) {
 		const { startedAt } = room;
-		// So a run still being saved cannot outlive the result.
-		await room.saving;
 		const saved = await app.finishRound({
 			kind: room.kind,
 			startId: Number(room.start.id),
