@@ -101,7 +101,7 @@
 {/snippet}
 
 {#if kind === 'daily'}
-	<p>Starting today's daily...</p>
+	<p>Starting the daily...</p>
 {:else}
 	<fieldset>
 		<legend>Settings</legend>

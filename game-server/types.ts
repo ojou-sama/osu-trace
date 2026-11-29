@@ -34,9 +34,9 @@ export class UserFacingError extends Error {
 export const DISCONNECT_GRACE_MS = 15_000;
 export const MAX_LOBBY_PLAYERS = 16;
 
-/** Room ids are `daily-<userId>` or `lobby-<id>`. */
+/** Room ids are `daily-<userId>-<date>` or `lobby-<code>`. */
 export function kindOf(roomId: string): RoomKind | null {
-	if (/^daily-\d+$/.test(roomId)) return 'daily';
+	if (/^daily-\d+-\d{4}-\d{2}-\d{2}$/.test(roomId)) return 'daily';
 	if (/^lobby-[a-z]{4}$/.test(roomId)) return 'lobby';
 	return null;
 }

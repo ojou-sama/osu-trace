@@ -25,7 +25,7 @@ export async function join(roomId: string, user: WsTokenPayload, ws: WebSocket) 
 
 	const existing = room.players.get(user.id);
 	if (!existing) {
-		if (room.kind === 'daily' && room.id !== `daily-${user.id}`) {
+		if (room.kind === 'daily' && !room.id.startsWith(`daily-${user.id}-`)) {
 			return refuse('forbidden', 'This is not your daily room');
 		}
 		if (room.kind === 'lobby' && room.players.size >= MAX_LOBBY_PLAYERS) {

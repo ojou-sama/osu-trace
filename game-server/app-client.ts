@@ -3,18 +3,20 @@ import { moveCount, finishTime, type PlayerProgress } from '#lib/shared/engine.t
 import type { PageKey, PageView, SearchPage } from '#lib/shared/pages.ts';
 import type {
 	ChatMessage,
+	DailyRun,
 	FinishedGame,
 	LobbyChat,
 	MatchInfo,
 	RoomKind,
 	Ruleset,
-	SavedGame
+	SavedGame,
+	SavedRun
 } from '#lib/shared/protocol.ts';
 import { config } from './config.ts';
 import { UserFacingError, type Player } from './types.ts';
 
 type RandomPair = { startId: number; endId: number };
-type DailyPuzzle = { puzzleId: number; startId: number; endId: number };
+type DailyPuzzle = { puzzleId: number; startId: number; endId: number; run: DailyRun | null };
 
 export type FinishedRound = {
 	kind: RoomKind;
@@ -58,15 +60,24 @@ export const app = {
 		return res.json();
 	},
 
-	/** Today's puzzle, if the player has not finished it. */
-	async dailyPuzzle(player: Player): Promise<DailyPuzzle> {
-		const res = await request(`/api/internal/daily?osuId=${player.id}`);
+	/** That day's puzzle, if the player has not finished it. */
+	async dailyPuzzle(player: Player, date: string): Promise<DailyPuzzle> {
+		const res = await request(`/api/internal/daily?osuId=${player.id}&date=${date}`);
 		if (res.status === 409)
-			throw new UserFacingError('already_played', "You already played today's daily");
+			throw new UserFacingError('already_played', 'You already played this daily');
 		if (res.status === 404)
-			throw new UserFacingError('no_puzzle', 'There is no daily puzzle today');
+			throw new UserFacingError('no_puzzle', 'There is no daily puzzle for that day');
 		if (!res.ok) throw new UserFacingError('upstream', 'Could not start the daily, try again');
 		return res.json();
+	},
+
+	/** Keeps an unfinished daily. A failure is only logged. */
+	async saveRun(saved: SavedRun): Promise<void> {
+		const res = await request('/api/internal/daily', {
+			method: 'PUT',
+			body: JSON.stringify(saved)
+		}).catch(() => null);
+		if (!res?.ok) console.error('Could not persist daily run', res?.status);
 	},
 
 	/** Saves a finished round. A failure is only logged. */

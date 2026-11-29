@@ -1,18 +1,32 @@
 // Setting upcoming dailies from the admin page.
 import { error } from '@sveltejs/kit';
-import { asc, eq, exists, gte, inArray, sql } from 'drizzle-orm';
+import { and, asc, eq, exists, gte, inArray, not, or, sql } from 'drizzle-orm';
 import { db } from '#lib/server/db/index.ts';
-import { catalogSets, dailyAttempts, dailyPuzzles, users } from '#lib/server/db/schema.ts';
+import {
+	catalogSets,
+	dailyAttempts,
+	dailyPuzzles,
+	dailyRuns,
+	users
+} from '#lib/server/db/schema.ts';
 import type { AdminDaily, DailyInput } from '#lib/shared/daily.ts';
 import { todayUtc } from './daily.ts';
 
-/** Whether anyone has finished a puzzle. Its maps can then no longer change. */
-const played = exists(
-	db
-		.select({ one: sql`1` })
-		.from(dailyAttempts)
-		.where(eq(dailyAttempts.dailyPuzzleId, dailyPuzzles.id))
-).mapWith(Boolean);
+/** Whether anyone has started a puzzle. Its maps can then no longer change. */
+const played = or(
+	exists(
+		db
+			.select({ one: sql`1` })
+			.from(dailyAttempts)
+			.where(eq(dailyAttempts.dailyPuzzleId, dailyPuzzles.id))
+	),
+	exists(
+		db
+			.select({ one: sql`1` })
+			.from(dailyRuns)
+			.where(eq(dailyRuns.dailyPuzzleId, dailyPuzzles.id))
+	)
+)!;
 
 /** "Artist - Title (mapper)" for each of the sets that exist. */
 export async function setNames(ids: number[]): Promise<Map<number, string>> {
@@ -29,18 +43,17 @@ export async function setNames(ids: number[]): Promise<Map<number, string>> {
 	return new Map(sets.map((set) => [set.id, `${set.artist} - ${set.title} (${set.creator})`]));
 }
 
-/** Today's and later dailies, soonest first. */
+/** Today's and later dailies nobody has started yet, soonest first. */
 export async function listUpcoming(): Promise<AdminDaily[]> {
 	const rows = await db
 		.select({
 			id: dailyPuzzles.id,
 			date: dailyPuzzles.puzzleDate,
 			startId: dailyPuzzles.startBeatmapsetId,
-			endId: dailyPuzzles.endBeatmapsetId,
-			locked: played
+			endId: dailyPuzzles.endBeatmapsetId
 		})
 		.from(dailyPuzzles)
-		.where(gte(dailyPuzzles.puzzleDate, todayUtc()))
+		.where(and(gte(dailyPuzzles.puzzleDate, todayUtc()), not(played)))
 		.orderBy(asc(dailyPuzzles.puzzleDate));
 
 	const names = await setNames(rows.flatMap((row) => [row.startId, row.endId]));
@@ -80,12 +93,12 @@ export async function saveDaily(input: DailyInput, osuId: number): Promise<numbe
 	}
 
 	const [current] = await db
-		.select({ date: dailyPuzzles.puzzleDate, locked: played })
+		.select({ date: dailyPuzzles.puzzleDate, played: sql<boolean>`${played}` })
 		.from(dailyPuzzles)
 		.where(eq(dailyPuzzles.id, id));
 	if (!current) error(404, 'That daily no longer exists');
-	if (current.date < todayUtc() || current.locked) {
-		error(409, 'This daily has been played, so it cannot change');
+	if (current.date < todayUtc() || current.played) {
+		error(409, 'Someone has already started this daily');
 	}
 
 	await db.update(dailyPuzzles).set(values).where(eq(dailyPuzzles.id, id));

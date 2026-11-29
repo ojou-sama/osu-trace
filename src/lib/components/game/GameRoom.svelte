@@ -16,13 +16,14 @@
 		roomId,
 		userId,
 		kind,
-		puzzleDate = null
+		onrecorded
 	}: {
 		gameUrl: string;
 		roomId: string;
 		userId: number;
 		kind: RoomKind;
-		puzzleDate?: string | null;
+		/** Called once a daily result has been saved. */
+		onrecorded?: () => void;
 	} = $props();
 
 	// The room never changes: pages remount this component instead.
@@ -42,6 +43,11 @@
 	const room = $derived(conn.room);
 	const isHost = $derived(room?.hostId === userId);
 	const me = $derived(room?.players.find((p) => p.id === userId) ?? null);
+
+	// A path id means the round has been stored.
+	$effect(() => {
+		if (kind === 'daily' && me?.pathId != null) onrecorded?.();
+	});
 </script>
 
 {#if conn.fatal}
@@ -71,7 +77,7 @@
 		{:else if room.phase === 'playing'}
 			<RoundPanel {conn} {room} {me} {isHost} {kind} />
 		{:else}
-			<ResultsPanel {conn} {room} {me} {isHost} {kind} {puzzleDate} />
+			<ResultsPanel {conn} {room} {me} {isHost} {kind} />
 		{/if}
 	{/snippet}
 	{#snippet side()}

@@ -17,7 +17,10 @@
 
 	/** Appends an empty daily on the first date without one. */
 	function add() {
-		const taken = new Set(rows.map((row) => row.date));
+		const taken = new Set([
+			...rows.map((row) => row.date),
+			...(data.todayTaken ? [data.today] : [])
+		]);
 		let date = data.today;
 		while (taken.has(date)) date = nextDay(date);
 		rows.push({ key: nextKey++, date, daily: null });

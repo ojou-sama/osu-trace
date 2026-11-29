@@ -21,7 +21,6 @@
 	type Slot = { id: number | null; name: string | undefined };
 
 	const initial = untrack(() => daily);
-	const locked = initial?.locked ?? false;
 	let id = $state(initial?.id ?? null);
 	let date = $state(untrack(() => initialDate));
 	let start = $state<Slot>({
@@ -85,7 +84,7 @@
 </script>
 
 <form class="daily" onsubmit={save} novalidate>
-	<fieldset disabled={locked}>
+	<fieldset>
 		<div class="fields">
 			<label class="date">
 				Date
@@ -109,18 +108,14 @@
 		</div>
 
 		<div class="row">
-			{#if !locked}
-				<button type="submit" disabled={saving || !changed}>
-					{saving ? 'Saving...' : id === null ? 'Save' : 'Update'}
-				</button>
-				{#if id === null}
-					<button type="button" onclick={onremove}>Discard</button>
-				{/if}
+			<button type="submit" disabled={saving || !changed}>
+				{saving ? 'Saving...' : id === null ? 'Save' : 'Update'}
+			</button>
+			{#if id === null}
+				<button type="button" onclick={onremove}>Discard</button>
 			{/if}
 			{#if problem}
 				<span role="alert">{problem}</span>
-			{:else if locked}
-				<small>Already played, so it cannot change.</small>
 			{:else if !changed}
 				<small role="status">Saved</small>
 			{:else if id !== null}

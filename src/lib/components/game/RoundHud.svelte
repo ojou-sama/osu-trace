@@ -52,7 +52,9 @@
 		{#if total !== null && me && me.timeMs !== null}
 			<div>You finished in {formatTime(me.timeMs)}</div>
 		{/if}
-		<div>Ranked by {room.settings.scoring === 'time' ? 'fastest time' : 'fewest clicks'}</div>
+		{#if room.kind === 'lobby'}
+			<div>Ranked by {room.settings.scoring === 'time' ? 'fastest time' : 'fewest clicks'}</div>
+		{/if}
 	</div>
 </header>
 

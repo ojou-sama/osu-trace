@@ -1,7 +1,8 @@
-import { eq, inArray } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import { db } from '#lib/server/db/index.ts';
 import {
 	dailyAttempts,
+	dailyRuns,
 	games,
 	lobbies,
 	lobbyChat,
@@ -122,6 +123,14 @@ export async function saveGame(game: FinishedGame): Promise<SavedGame> {
 					finished: player.finished
 				})
 				.onConflictDoNothing();
+			await tx
+				.delete(dailyRuns)
+				.where(
+					and(
+						eq(dailyRuns.dailyPuzzleId, game.dailyPuzzleId),
+						eq(dailyRuns.userId, userIds.get(player.osuId)!)
+					)
+				);
 		}
 
 		return { gameId, pathIds };

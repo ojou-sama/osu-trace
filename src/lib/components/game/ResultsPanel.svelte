@@ -9,20 +9,14 @@
 		room,
 		me,
 		isHost,
-		kind,
-		puzzleDate
+		kind
 	}: {
 		conn: GameConnection;
 		room: RoomState;
 		me: PlayerState | null;
 		isHost: boolean;
 		kind: RoomKind;
-		puzzleDate: string | null;
 	} = $props();
-
-	const shareText = $derived(
-		`osu-trace daily ${puzzleDate}: ${me?.status === 'finished' ? `${me.moves} moves` : 'gave up'}`
-	);
 
 	const hasNextRound = $derived(room.round < room.roundCount);
 	const here = $derived(room.players.filter((player) => player.connected));
@@ -38,16 +32,6 @@
 	function startNextRound() {
 		starting = true;
 		conn.send({ t: 'start' });
-	}
-
-	let copied = $state(false);
-	async function copyShare() {
-		try {
-			await navigator.clipboard.writeText(shareText);
-			copied = true;
-		} catch {
-			copied = false;
-		}
 	}
 </script>
 
@@ -76,10 +60,8 @@
 </ol>
 
 {#if kind === 'daily'}
-	<p>
-		<code>{shareText}</code>
-		<button type="button" onclick={copyShare}>{copied ? 'Copied' : 'Copy'}</button>
-	</p>
+	<!-- Only seen if the result could not be saved. -->
+	<p>Your result could not be saved. Reload the page to try again.</p>
 {:else if hasNextRound}
 	<p>The next round starts when everyone is ready.</p>
 	<p class="row">
