@@ -227,14 +227,17 @@ export async function forceEnd(room: Room, player: Player) {
 	await endRound(room);
 }
 
+/** Ends the round once everyone still here is done. Those away can come back until then. */
 export async function endIfAllDone(room: Room) {
 	if (room.phase !== 'playing') return;
-	const active = [...room.players.values()].filter((p) => p.progress);
+	const active = [...room.players.values()].filter(
+		(p) => p.progress && (p.connections.size > 0 || p.leaveTimer)
+	);
 	if (active.length > 0 && active.every((p) => p.progress && isDone(p.progress)))
 		await endRound(room);
 }
 
-async function endRound(room: Room) {
+export async function endRound(room: Room) {
 	if (room.phase !== 'playing' || room.endId === null || !room.start) return;
 
 	for (const player of room.players.values()) {

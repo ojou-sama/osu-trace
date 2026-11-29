@@ -1,6 +1,5 @@
 // Joining and leaving a room.
 import type { WebSocket } from 'ws';
-import { isDone } from '#lib/shared/engine.ts';
 import type { WsTokenPayload } from '#lib/shared/token.ts';
 import type { Room } from '../room.ts';
 import { claimRoom, closeRoom, findRoom, keepRoom, openRoom, releaseUser } from '../rooms.ts';
@@ -68,8 +67,16 @@ export function disconnect(room: Room, player: Player, ws: WebSocket) {
 	room.broadcastState();
 }
 
-/** Leaving on purpose frees the player right away. */
+/**
+ * Leaving on purpose frees the player right away. The last one in a lobby gets the same
+ * grace period as a closed tab, so the lobby does not close on a click elsewhere.
+ */
 export async function leave(room: Room, player: Player, ws: WebSocket) {
+	const others = [...room.players.values()].some(
+		(p) => p !== player && (p.connections.size > 0 || p.leaveTimer)
+	);
+	if (room.kind === 'lobby' && !others) return disconnect(room, player, ws);
+
 	player.connections.delete(ws);
 	if (player.connections.size > 0) return;
 
@@ -127,20 +134,23 @@ async function drop(room: Room, player: Player) {
 	if (player.connections.size > 0) return;
 	releaseUser(player.id, room.id);
 
-	// Mid-round, a lobby keeps the player in the standings as gave up.
+	// Mid-round, a lobby keeps the player and their progress, so they can come back.
 	const keepInStandings = room.phase === 'playing' && room.kind === 'lobby';
-	if (keepInStandings) {
-		if (player.progress && !isDone(player.progress)) player.progress.gaveUp = true;
-	} else {
-		room.players.delete(player.id);
-	}
+	if (!keepInStandings) room.players.delete(player.id);
 	if (room.hostId === player.id) room.hostId = nextHost(room);
 
 	room.broadcastState();
 	if (keepInStandings) await round.endIfAllDone(room);
 
-	const abandoned = [...room.players.values()].every((p) => !p.connections.size && !p.leaveTimer);
-	if (abandoned) return closeRoom(room);
+	const abandoned = () =>
+		[...room.players.values()].every((p) => !p.connections.size && !p.leaveTimer);
+	if (abandoned()) {
+		// Saves the round that was being played.
+		await round.endRound(room);
+		// Someone may have come back while it was saving.
+		if (abandoned()) closeRoom(room);
+		return;
+	}
 	// The one who left may have been the last one not ready.
 	await round.maybeNextRound(room);
 }
