@@ -11,18 +11,21 @@
 	}: { conn: GameConnection; room: RoomState; me: PlayerState | null; done: boolean } = $props();
 
 	let now = $state(Date.now());
-	const secondsLeft = $derived(
-		conn.roundEndsAt === null ? null : Math.max(0, Math.ceil((conn.roundEndsAt - now) / 1000))
+	/** From this player's start until the round is cut off. Null in the daily. */
+	const total = $derived(
+		conn.roundEndsAt === null
+			? null
+			: Math.round((conn.roundEndsAt - conn.roundStartedAt) / 1000) * 1000
 	);
-
-	const countdown = $derived(
-		secondsLeft === null
-			? ''
-			: `${Math.floor(secondsLeft / 60)}:${String(secondsLeft % 60).padStart(2, '0')}`
+	// With a limit the clock runs for the whole round. In the daily it stops on finishing.
+	const clock = $derived(
+		total === null
+			? formatTime(me?.timeMs ?? now - conn.roundStartedAt)
+			: `${formatTime(Math.min(total, now - conn.roundStartedAt))} / ${formatTime(total)}`
 	);
 
 	$effect(() => {
-		// A finished player still watches the countdown.
+		// A finished player still watches the round clock.
 		if (done && conn.roundEndsAt === null) return;
 		now = Date.now();
 		const timer = setInterval(() => (now = Date.now()), 250);
@@ -44,10 +47,10 @@
 	<div>
 		<div>
 			Moves: <strong>{conn.moves}</strong> &middot; Time:
-			<strong>{formatTime(me?.timeMs ?? now - conn.roundStartedAt)}</strong>
+			<strong role="timer">{clock}</strong>
 		</div>
-		{#if secondsLeft !== null}
-			<div role="timer">Round ends in <strong>{countdown}</strong></div>
+		{#if total !== null && me && me.timeMs !== null}
+			<div>You finished in {formatTime(me.timeMs)}</div>
 		{/if}
 		<div>Ranked by {room.settings.scoring === 'time' ? 'fastest time' : 'fewest clicks'}</div>
 	</div>
